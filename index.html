@@ -1,0 +1,4816 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Jeu de Billes Afrique</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <style>
+      :root {
+        --sand: #b33f1c;
+        --sand-light: #d9692f;
+        --clay: #7a2e12;
+        --clay-dark: #3e1709;
+        --green: #4f7942;
+        --green-dark: #2e4a28;
+        --gold: #f2b705;
+        --gold-soft: #f7d774;
+        --sky: #5fa8d3;
+        --cream: #fcefd9;
+        --ink: #2b1b12;
+        --white: #ffffff;
+        --danger: #c23a2e;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--ink);
+        font-family:
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        color: var(--cream);
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+      }
+      #ui {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .kente {
+        height: 8px;
+        width: 100%;
+        background-image: repeating-linear-gradient(
+          45deg,
+          var(--gold) 0 10px,
+          var(--green) 10px 20px,
+          var(--sand-light) 20px 30px,
+          var(--clay) 30px 40px
+        );
+        flex-shrink: 0;
+      }
+      .screen {
+        position: absolute;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+      .screen.active {
+        display: flex;
+        pointer-events: auto;
+      }
+      .eyebrow {
+        font-size: 12px;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      h1.title {
+        font-size: clamp(34px, 7vw, 64px);
+        font-weight: 800;
+        letter-spacing: 1px;
+        margin: 0 0 4px;
+        color: var(--cream);
+        text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      }
+      h2.subtitle {
+        font-size: clamp(16px, 2.4vw, 20px);
+        font-weight: 500;
+        color: var(--gold-soft);
+        margin: 0 0 28px;
+        text-align: center;
+      }
+      .panel {
+        background: linear-gradient(
+          160deg,
+          rgba(58, 24, 10, 0.92),
+          rgba(33, 14, 6, 0.94)
+        );
+        border-radius: 22px;
+        border: 1px solid rgba(247, 215, 116, 0.18);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(6px);
+        padding: 0;
+        overflow: hidden;
+        max-width: 92vw;
+      }
+      .panel-body {
+        padding: 26px 28px;
+      }
+      .btn {
+        font-family: inherit;
+        cursor: pointer;
+        border: none;
+        border-radius: 14px;
+        padding: 14px 26px;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        color: var(--ink);
+        background: var(--gold);
+        transition:
+          transform 0.12s,
+          box-shadow 0.12s,
+          filter 0.12s;
+        box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+      }
+      .btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+      }
+      .btn:hover {
+        filter: brightness(1.07);
+      }
+      .btn-lg {
+        padding: 18px 38px;
+        font-size: 19px;
+        border-radius: 16px;
+      }
+      .btn-secondary {
+        background: var(--green);
+        color: var(--cream);
+      }
+      .btn-ghost {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--cream);
+        box-shadow: none;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+      }
+      .btn-danger {
+        background: var(--danger);
+        color: var(--cream);
+      }
+      .btn[disabled] {
+        opacity: 0.35;
+        cursor: not-allowed;
+        filter: none;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .menu-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: min(360px, 80vw);
+      }
+      .menu-stack .btn {
+        width: 100%;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .menu-stack .btn .ic {
+        font-size: 20px;
+        width: 24px;
+        text-align: center;
+      }
+      .pill {
+        background: rgba(20, 9, 4, 0.75);
+        border: 1px solid rgba(247, 215, 116, 0.25);
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--gold-soft);
+        pointer-events: auto;
+      }
+      label.field-label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        color: var(--gold-soft);
+        font-weight: 700;
+        margin-bottom: 6px;
+        display: block;
+      }
+      input.text-input {
+        font-family: inherit;
+        font-size: 16px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(247, 215, 116, 0.3);
+        background: rgba(0, 0, 0, 0.3);
+        color: var(--cream);
+        width: 100%;
+        outline: none;
+      }
+      input.text-input:focus {
+        border-color: var(--gold);
+      }
+      .swatches {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .swatch {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 3px solid transparent;
+        cursor: pointer;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+      }
+      .swatch.selected {
+        border-color: var(--white);
+        transform: scale(1.12);
+      }
+      .char-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .char-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 2px solid transparent;
+        border-radius: 16px;
+        padding: 12px;
+        text-align: center;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .char-card.selected {
+        border-color: var(--gold);
+        background: rgba(242, 183, 5, 0.12);
+      }
+      .char-card .emoji {
+        font-size: 30px;
+        display: block;
+        margin-bottom: 6px;
+      }
+      .pattern-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: 2px solid transparent;
+        background: rgba(255, 255, 255, 0.05);
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .pattern-card.selected {
+        border-color: var(--gold);
+      }
+      .pattern-card.locked {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .swatch-strip {
+        width: 38px;
+        height: 22px;
+        border-radius: 6px;
+        flex-shrink: 0;
+      }
+      #hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #hudTop {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 14px;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .player-card {
+        background: rgba(20, 9, 4, 0.78);
+        border: 1px solid rgba(247, 215, 116, 0.22);
+        border-radius: 16px;
+        padding: 10px 14px;
+        min-width: 140px;
+        pointer-events: auto;
+      }
+      .player-card.active {
+        border-color: var(--gold);
+        box-shadow:
+          0 0 0 2px rgba(242, 183, 5, 0.35),
+          0 8px 18px rgba(0, 0, 0, 0.4);
+      }
+      .player-card .pname {
+        font-weight: 800;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .player-card .pstats {
+        font-size: 11.5px;
+        color: var(--gold-soft);
+        margin-top: 3px;
+        display: flex;
+        gap: 10px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+      #potInfo {
+        position: absolute;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        pointer-events: none;
+      }
+      #potInfo .potNum {
+        font-size: 30px;
+        font-weight: 800;
+        color: var(--gold);
+        text-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+      }
+      #potInfo .potLbl {
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--cream);
+        opacity: 0.8;
+      }
+      #turnBanner {
+        position: absolute;
+        top: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(20, 9, 4, 0.82);
+        border: 1px solid rgba(247, 215, 116, 0.3);
+        border-radius: 14px;
+        padding: 8px 20px;
+        font-weight: 700;
+        font-size: 14px;
+        pointer-events: none;
+        text-align: center;
+        white-space: nowrap;
+        max-width: 90vw;
+      }
+      #camControls {
+        position: absolute;
+        bottom: 20px;
+        right: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        pointer-events: auto;
+      }
+      .cam-btn {
+        background: rgba(20, 9, 4, 0.82);
+        border: 1px solid rgba(247, 215, 116, 0.3);
+        border-radius: 10px;
+        padding: 7px 11px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--gold-soft);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .cam-btn:hover {
+        background: rgba(242, 183, 5, 0.18);
+      }
+      .cam-btn.active {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      #shootOverlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #shootOverlay.active {
+        pointer-events: auto;
+      }
+      #shootOverlay canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .shoot-hint {
+        position: absolute;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(20, 9, 4, 0.82);
+        border: 1px solid rgba(247, 215, 116, 0.3);
+        border-radius: 14px;
+        padding: 10px 22px;
+        font-weight: 700;
+        font-size: 14px;
+        color: var(--gold-soft);
+        pointer-events: none;
+        text-align: center;
+        white-space: nowrap;
+        max-width: 90vw;
+      }
+      #powerBar {
+        position: absolute;
+        bottom: 90px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 180px;
+        height: 16px;
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 8px;
+        border: 1px solid rgba(247, 215, 116, 0.3);
+        overflow: hidden;
+        pointer-events: none;
+      }
+      #powerFill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #4f7942, #f2b705, #c23a2e);
+        border-radius: 8px;
+        transition: width 0.05s;
+      }
+      #powerLabel {
+        position: absolute;
+        bottom: 110px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--gold-soft);
+        pointer-events: none;
+        text-align: center;
+        white-space: nowrap;
+      }
+      #pauseBtn {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        pointer-events: auto;
+      }
+      #eventBanner {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        opacity: 0;
+        flex-direction: column;
+      }
+      #eventBanner .big {
+        font-size: clamp(48px, 11vw, 110px);
+        font-weight: 900;
+        letter-spacing: 4px;
+        text-shadow:
+          0 0 30px currentColor,
+          0 6px 18px rgba(0, 0, 0, 0.6);
+      }
+      #eventBanner .small {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: var(--cream);
+        text-align: center;
+        width: 100%;
+        margin-top: 10px;
+      }
+      @keyframes bannerPop {
+        0% {
+          opacity: 0;
+          transform: scale(0.4) rotate(-4deg);
+        }
+        18% {
+          opacity: 1;
+          transform: scale(1.12) rotate(2deg);
+        }
+        30% {
+          transform: scale(1) rotate(0);
+        }
+        80% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: scale(1.05);
+        }
+      }
+      .modal {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(10, 5, 2, 0.75);
+        pointer-events: auto;
+        backdrop-filter: blur(4px);
+        z-index: 20;
+      }
+      .modal.active {
+        display: flex;
+      }
+      table.lb {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      table.lb th {
+        text-align: left;
+        color: var(--gold-soft);
+        font-size: 11px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 6px 8px;
+        border-bottom: 1px solid rgba(247, 215, 116, 0.2);
+      }
+      table.lb td {
+        padding: 8px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      table.lb tr.me {
+        background: rgba(242, 183, 5, 0.13);
+      }
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin: 14px 0;
+      }
+      .stat-box {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 14px;
+        padding: 14px;
+        text-align: center;
+      }
+      .stat-box .v {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--gold);
+      }
+      .stat-box .l {
+        font-size: 11px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+        margin-top: 2px;
+      }
+      .hist-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-radius: 10px;
+        font-size: 13px;
+      }
+      .hist-row.win {
+        background: rgba(79, 121, 66, 0.25);
+      }
+      .hist-row.loss {
+        background: rgba(194, 58, 46, 0.18);
+      }
+      .scroll-area {
+        max-height: 46vh;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+      .scroll-area::-webkit-scrollbar {
+        width: 6px;
+      }
+      .scroll-area::-webkit-scrollbar-thumb {
+        background: rgba(247, 215, 116, 0.3);
+        border-radius: 6px;
+      }
+      .loader {
+        position: fixed;
+        inset: 0;
+        background: var(--clay-dark);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 14px;
+        z-index: 999;
+        color: var(--cream);
+      }
+      .loader .spin {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 5px solid rgba(247, 215, 116, 0.25);
+        border-top-color: var(--gold);
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .mini-info {
+        font-size: 12px;
+        color: var(--cream);
+        opacity: 0.65;
+        margin-top: 14px;
+        text-align: center;
+        max-width: 320px;
+      }
+      .toast {
+        position: absolute;
+        bottom: 160px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(20, 9, 4, 0.9);
+        border: 1px solid rgba(247, 215, 116, 0.3);
+        padding: 10px 18px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.25s,
+          transform 0.25s;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-6px);
+      }
+      @keyframes camShake {
+        0%,
+        100% {
+          transform: translate(0, 0);
+        }
+        20% {
+          transform: translate(-6px, 4px);
+        }
+        40% {
+          transform: translate(6px, -4px);
+        }
+        60% {
+          transform: translate(-4px, 6px);
+        }
+        80% {
+          transform: translate(4px, -2px);
+        }
+      }
+      .cam-shake {
+        animation: camShake 0.45s ease;
+      }
+      @keyframes titiiParticle {
+        0% {
+          opacity: 1;
+          transform: translate(0, 0) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(var(--tx), var(--ty)) scale(0);
+        }
+      }
+      @media (max-width: 520px) {
+        .player-card {
+          min-width: 100px;
+          padding: 8px 10px;
+        }
+        .player-card .pname {
+          font-size: 12px;
+        }
+        .player-card .pstats {
+          font-size: 10px;
+          gap: 6px;
+        }
+        #potInfo .potNum {
+          font-size: 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="loaderScreen" class="loader">
+      <div class="spin"></div>
+      <div>Préparation du terrain…</div>
+    </div>
+    <div id="ui">
+      <div class="screen active" id="screen-menu">
+        <div class="eyebrow">Jeu traditionnel d'Afrique de l'Ouest</div>
+        <h1 class="title">
+          <i
+            class="fas fa-circle"
+            style="color: var(--gold); font-size: 0.8em; margin-right: 8px"
+          ></i>
+          Jeu de Billes Afrique
+        </h1>
+        <h2 class="subtitle">
+          Visez. Lancez. Faites sortir les billes du carré.
+        </h2>
+        <div class="menu-stack">
+          <button class="btn btn-lg" data-go="modeSelect">
+            <span class="ic"><i class="fas fa-bullseye"></i></span> Jouer
+          </button>
+          <button class="btn btn-secondary" data-go="customize">
+            <span class="ic"><i class="fas fa-child"></i></span> Mon profil
+            &amp; personnage
+          </button>
+          <button class="btn btn-ghost" data-go="leaderboard">
+            <span class="ic"><i class="fas fa-trophy"></i></span> Classement
+            mondial
+          </button>
+          <button class="btn btn-ghost" data-go="history">
+            <span class="ic"><i class="fas fa-scroll"></i></span> Historique des
+            parties
+          </button>
+          <button class="btn btn-ghost" data-go="rules">
+            <span class="ic"><i class="fas fa-book-open"></i></span> Règles du
+            jeu
+          </button>
+        </div>
+        <div class="mini-info">
+          Glissez depuis votre bille pour viser et relâchez pour tirer.
+        </div>
+      </div>
+
+      <div class="screen" id="screen-modeSelect">
+        <div class="panel">
+          <div class="kente"></div>
+          <div class="panel-body">
+            <div class="eyebrow">Étape 1 / 2</div>
+            <h2 style="margin: 0 0 18px; font-size: 24px; font-weight: 800">
+              Choisir un mode de jeu
+            </h2>
+            <div class="menu-stack" style="width: min(380px, 82vw)">
+              <button class="btn" data-mode="solo">
+                <span class="ic"><i class="fas fa-robot"></i></span> Solo contre
+                l'IA
+              </button>
+              <button class="btn" data-mode="local">
+                <span class="ic"><i class="fas fa-users"></i></span> Multijoueur
+                local
+              </button>
+              <button class="btn" data-mode="tournament">
+                <span class="ic"><i class="fas fa-medal"></i></span> Tournoi
+                contre l'IA
+              </button>
+              <button class="btn btn-ghost" data-mode="online">
+                <span class="ic"><i class="fas fa-globe"></i></span> En ligne
+                (bientôt)
+              </button>
+            </div>
+            <div
+              class="row"
+              style="margin-top: 18px; justify-content: flex-start; width: 100%"
+            >
+              <button class="btn btn-ghost" data-go="menu">
+                <i class="fas fa-arrow-left"></i> Retour
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen-soloConfig">
+        <div class="panel">
+          <div class="kente"></div>
+          <div class="panel-body">
+            <div class="eyebrow">Étape 2 / 2</div>
+            <h2
+              id="soloConfigTitle"
+              style="margin: 0 0 16px; font-size: 22px; font-weight: 800"
+            >
+              Réglages de la partie
+            </h2>
+            <div id="difficultyBlock">
+              <label class="field-label">Niveau de l'IA</label>
+              <div
+                class="row"
+                id="diffRow"
+                style="justify-content: flex-start"
+              ></div>
+            </div>
+            <div style="margin-top: 18px">
+              <label class="field-label"
+                >Mise (billes par joueur dans le carré)</label
+              >
+              <div
+                class="row"
+                id="miseRow"
+                style="justify-content: flex-start"
+              ></div>
+            </div>
+            <div style="margin-top: 18px">
+              <label class="field-label">Réserve de billes au départ</label>
+              <div
+                class="row"
+                id="stockRow"
+                style="justify-content: flex-start"
+              ></div>
+            </div>
+            <div
+              class="row"
+              style="
+                margin-top: 24px;
+                justify-content: space-between;
+                width: 100%;
+              "
+            >
+              <button class="btn btn-ghost" data-go="modeSelect">
+                <i class="fas fa-arrow-left"></i> Retour
+              </button>
+              <button class="btn btn-lg" id="startSoloBtn">
+                Commencer <i class="fas fa-play"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen-localConfig">
+        <div class="panel">
+          <div class="kente"></div>
+          <div class="panel-body">
+            <div class="eyebrow">Multijoueur local</div>
+            <h2 style="margin: 0 0 16px; font-size: 22px; font-weight: 800">
+              Combien de joueurs ?
+            </h2>
+            <div class="row" id="playerCountRow"></div>
+            <div
+              id="localNamesBlock"
+              class="col"
+              style="margin-top: 16px; align-items: stretch"
+            ></div>
+            <div style="margin-top: 14px">
+              <label class="field-label">Mise par joueur</label>
+              <div
+                class="row"
+                id="miseRowLocal"
+                style="justify-content: flex-start"
+              ></div>
+            </div>
+            <div
+              class="row"
+              style="
+                margin-top: 24px;
+                justify-content: space-between;
+                width: 100%;
+              "
+            >
+              <button class="btn btn-ghost" data-go="modeSelect">
+                <i class="fas fa-arrow-left"></i> Retour
+              </button>
+              <button class="btn btn-lg" id="startLocalBtn">
+                Commencer <i class="fas fa-play"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen-online">
+        <div class="panel">
+          <div class="kente"></div>
+          <div class="panel-body" style="max-width: 420px">
+            <div class="eyebrow"><i class="fas fa-globe"></i> En ligne</div>
+            <h2 style="margin: 0 0 12px; font-size: 22px; font-weight: 800">
+              Bientôt disponible
+            </h2>
+            <p style="font-size: 14px; line-height: 1.6; opacity: 0.85">
+              Essayez le mode Solo ou Tournoi en attendant !
+            </p>
+            <div
+              class="row"
+              style="margin-top: 18px; justify-content: flex-start; width: 100%"
+            >
+              <button class="btn btn-ghost" data-go="modeSelect">
+                <i class="fas fa-arrow-left"></i> Retour
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen-customize">
+        <div class="panel" style="width: min(560px, 94vw); max-height: 88vh">
+          <div class="kente"></div>
+          <div class="panel-body scroll-area" style="max-height: 80vh">
+            <div class="eyebrow">Profil joueur</div>
+            <h2 style="margin: 0 0 16px; font-size: 22px; font-weight: 800">
+              <i class="fas fa-paint-brush"></i> Personnalisation
+            </h2>
+            <label class="field-label">Nom du joueur</label>
+            <input
+              class="text-input"
+              id="nameInput"
+              maxlength="16"
+              placeholder="Ton nom"
+              style="margin-bottom: 16px"
+            />
+            <label class="field-label">Personnage</label>
+            <div
+              class="char-grid"
+              id="charGrid"
+              style="margin-bottom: 16px"
+            ></div>
+            <label class="field-label">Couleur principale</label>
+            <div
+              class="swatches"
+              id="primarySwatches"
+              style="margin-bottom: 14px"
+            ></div>
+            <label class="field-label">Couleur secondaire</label>
+            <div
+              class="swatches"
+              id="secondarySwatches"
+              style="margin-bottom: 14px"
+            ></div>
+            <label class="field-label">Motif</label>
+            <div
+              class="col"
+              id="patternList"
+              style="align-items: stretch; margin-bottom: 6px"
+            ></div>
+            <div
+              class="row"
+              style="
+                margin-top: 18px;
+                justify-content: space-between;
+                width: 100%;
+              "
+            >
+              <button class="btn btn-ghost" data-go="menu">
+                <i class="fas fa-arrow-left"></i> Retour
+              </button>
+              <button class="btn" id="saveProfileBtn">
+                <i class="fas fa-save"></i> Enregistrer
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen-leaderboard">
+        <div class="panel" style="width: min(480px, 92vw)">
+          <div class="kente"></div>
+          <div class="panel-body">
+            <div class="eyebrow"><i class="fas fa-trophy"></i> Classement</div>
+            <h2 style="margin: 0 0 14px; font-size: 22px; font-weight: 800">
+              Meilleurs joueurs
+            </h2>
+            <div class="scroll-area" id="leaderboardBody">
+              <div style="text-align: center; padding: 20px; opacity: 0.6">
+                Chargement…
+              </div>
+            </div>
+            <div
+              class="row"
+              style="margin-top: 18px; justify-content: flex-start; width: 100%"
+            >
+              <button class="btn btn-ghost" data-go="menu">
+                <i class="fas fa-arrow-left"></i> Retour
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen-history">
+        <div class="panel" style="width: min(460px, 92vw)">
+          <div class="kente"></div>
+          <div class="panel-body">
+            <div class="eyebrow"><i class="fas fa-scroll"></i> Historique</div>
+            <h2 style="margin: 0 0 6px; font-size: 22px; font-weight: 800">
+              Statistiques &amp; parties
+            </h2>
+            <div class="stat-grid" id="statGrid"></div>
+            <div
+              class="scroll-area col"
+              id="historyList"
+              style="gap: 6px"
+            ></div>
+            <div
+              class="row"
+              style="margin-top: 18px; justify-content: flex-start; width: 100%"
+            >
+              <button class="btn btn-ghost" data-go="menu">
+                <i class="fas fa-arrow-left"></i> Retour
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen-rules">
+        <div class="panel" style="width: min(560px, 92vw)">
+          <div class="kente"></div>
+          <div
+            class="panel-body scroll-area"
+            style="
+              max-height: 74vh;
+              text-align: left;
+              font-size: 13.5px;
+              line-height: 1.7;
+            "
+          >
+            <div class="eyebrow"><i class="fas fa-book-open"></i> Règles</div>
+            <h2 style="margin: 0 0 12px; font-size: 22px; font-weight: 800">
+              Comment jouer
+            </h2>
+            <p>
+              <b>But :</b> faire sortir du carré les billes de mise en lançant
+              ta bille de tir.
+            </p>
+            <p>
+              <b>Terrain :</b> carré central 20×20 cm au milieu. L1 à 7 m en
+              dessous, L2 à 7 m au-dessus, L3 à 14 m au-delà de L2.
+            </p>
+            <p>
+              <b>Lancer :</b> touchez n'importe où sur l'écran et glissez pour
+              viser. Relâchez pour tirer. Plus vous glissez loin = plus de
+              puissance.
+            </p>
+            <p>
+              <b>Ordre :</b> au début, chacun lance depuis L1 vers L3. Le plus
+              proche de L3 sans dépasser commence.
+            </p>
+            <p>
+              <b>Premier lancer :</b> chaque joueur tire depuis <b>L3</b> une
+              seule fois. Peu importe réussite ou échec, il ne revient
+              <b>jamais</b> à L3.
+            </p>
+            <p>
+              <b>Cycle obligatoire :</b> Après L3 → alternance L1 → L2 → L1 →
+              L2… Cette alternance continue toujours, même en cas d'échec ou
+              d'AFLUII. L'échec ne bloque pas la progression de ligne.
+            </p>
+            <p>
+              <b>AFLUII :</b> billes sorties mais bille de lancer sur le bord du
+              carré → gains annulés, billes remises, tour terminé. La ligne
+              avance quand même.
+            </p>
+            <p>
+              <b>TITII :</b> bille de lancer reste à l'intérieur du carré → le
+              joueur rafle tout. Fin de manche immédiate.
+            </p>
+            <p>
+              <b>Sortie :</b> une bille est sortie uniquement si son centre est
+              complètement à l'extérieur du carré (centre + rayon hors limite).
+            </p>
+            <div
+              class="row"
+              style="margin-top: 16px; justify-content: flex-start; width: 100%"
+            >
+              <button class="btn btn-ghost" data-go="menu">
+                <i class="fas fa-arrow-left"></i> Retour
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud" style="display: none">
+        <div id="potInfo">
+          <div class="potNum" id="potNum">0</div>
+          <div class="potLbl">billes dans le carré</div>
+        </div>
+        <div id="hudTop"></div>
+        <div id="turnBanner">—</div>
+        <button class="btn pill" id="pauseBtn">
+          <i class="fas fa-pause"></i> Pause
+        </button>
+        <div id="camControls" style="display: none">
+          <button class="cam-btn active" id="camOrbit">
+            <i class="fas fa-sync-alt"></i> Orbit libre
+          </button>
+          <button class="cam-btn" id="camTop">
+            <i class="fas fa-arrow-up"></i> Vue dessus
+          </button>
+          <button class="cam-btn" id="camBehind">
+            <i class="fas fa-eye"></i> Vue joueur
+          </button>
+          <button class="cam-btn" id="camReset">
+            <i class="fas fa-crosshairs"></i> Recentrer
+          </button>
+        </div>
+        <div id="shootOverlay">
+          <canvas id="trajCanvas"></canvas>
+          <div class="shoot-hint" id="shootHint">
+            <i class="fas fa-crosshairs"></i> Touchez et glissez pour viser
+          </div>
+          <div id="powerBar"><div id="powerFill"></div></div>
+          <div id="powerLabel"></div>
+        </div>
+        <div id="eventBanner">
+          <div class="big" id="eventBig"></div>
+          <div class="small" id="eventSmall"></div>
+        </div>
+        <div class="toast" id="toast"></div>
+      </div>
+
+      <div class="modal" id="passModal">
+        <div class="panel" style="width: min(360px, 86vw); text-align: center">
+          <div class="kente"></div>
+          <div class="panel-body">
+            <div class="eyebrow">Multijoueur local</div>
+            <h2
+              id="passModalName"
+              style="font-size: 24px; font-weight: 800; margin: 6px 0 8px"
+            >
+              —
+            </h2>
+            <p style="font-size: 13px; opacity: 0.8; margin: 0 0 18px">
+              Passe l'appareil à ce joueur.
+            </p>
+            <button class="btn btn-lg" id="passModalBtn">
+              <i class="fas fa-hand-pointer"></i> À moi de jouer
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="roundEndModal">
+        <div class="panel" style="width: min(420px, 90vw); text-align: center">
+          <div class="kente"></div>
+          <div class="panel-body">
+            <div class="eyebrow" id="roundEndTag">Fin de manche</div>
+            <h2
+              id="roundEndTitle"
+              style="font-size: 24px; font-weight: 800; margin: 6px 0 14px"
+            >
+              —
+            </h2>
+            <div
+              id="roundEndBody"
+              class="col"
+              style="gap: 6px; text-align: left"
+            ></div>
+            <div class="row" style="margin-top: 20px; justify-content: center">
+              <button class="btn btn-lg" id="roundEndBtn">
+                Manche suivante <i class="fas fa-forward"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="matchEndModal">
+        <div class="panel" style="width: min(440px, 90vw); text-align: center">
+          <div class="kente"></div>
+          <div class="panel-body">
+            <div class="eyebrow">Fin de la partie</div>
+            <h2
+              id="matchEndTitle"
+              style="font-size: 28px; font-weight: 800; margin: 8px 0 16px"
+            >
+              —
+            </h2>
+            <div id="matchEndBody" class="stat-grid"></div>
+            <div class="row" style="margin-top: 18px; justify-content: center">
+              <button class="btn btn-ghost" id="matchEndMenuBtn">
+                <i class="fas fa-home"></i> Menu principal
+              </button>
+              <button class="btn" id="matchEndAgainBtn">
+                <i class="fas fa-redo"></i> Rejouer
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="pauseModal">
+        <div class="panel" style="width: min(320px, 86vw); text-align: center">
+          <div class="kente"></div>
+          <div class="panel-body">
+            <h2 style="font-size: 22px; font-weight: 800; margin: 4px 0 16px">
+              <i class="fas fa-pause-circle"></i> Pause
+            </h2>
+            <div class="col" style="gap: 10px">
+              <button class="btn" id="resumeBtn">
+                <i class="fas fa-play"></i> Reprendre
+              </button>
+              <button class="btn btn-ghost" id="rulesFromPauseBtn">
+                <i class="fas fa-book-open"></i> Règles
+              </button>
+              <button class="btn btn-danger" id="quitMatchBtn">
+                <i class="fas fa-sign-out-alt"></i> Quitter la partie
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        const CFG = {
+          squareHalf: 0.55,
+          marbleRadius: 0.045,
+          l1Dist: 7,
+          l2Dist: 7,
+          l3Extra: 14,
+          gravity: 9.8,
+          restitution: 0.42,
+          frictionCoeff: 2.4,
+          stopSpeed: 0.05,
+          elevationDeg: 34,
+          speedMin: 5,
+          speedMax: 22,
+          afluiiBand: 0.14,
+          impactBoost: 1.35,
+          touchedFrictionScale: 0.85,
+          touchedFrictionWindow: 0.35,
+          colorsPrimary: [
+            "#F2B705",
+            "#C23A2E",
+            "#2E86AB",
+            "#4F7942",
+            "#8E44AD",
+            "#E67E22",
+            "#1ABC9C",
+            "#F4A6C0",
+          ],
+          colorsSecondary: [
+            "#3E1709",
+            "#1B2A4A",
+            "#2E4A28",
+            "#5C3A21",
+            "#7A2E12",
+            "#222222",
+            "#4a1c0a",
+            "#34495E",
+          ],
+          patterns: [
+            { id: "solid", name: "Uni", cond: () => true },
+            { id: "raye", name: "Rayé", cond: (s) => s.gamesPlayed >= 1 },
+            { id: "zigzag", name: "Motif Zigzag", cond: (s) => s.wins >= 3 },
+            {
+              id: "losange",
+              name: "Losanges dorés",
+              cond: (s) => s.bestStreak >= 3 || s.marblesWon >= 25,
+            },
+          ],
+          charTypes: [
+            {
+              id: "enfant_g",
+              label: "Garçon, enfant",
+              emoji: "🧒",
+              scale: 0.82,
+              skin: "#9C6B45",
+            },
+            {
+              id: "enfant_f",
+              label: "Fille, enfant",
+              emoji: "👧",
+              scale: 0.8,
+              skin: "#A9744E",
+            },
+            {
+              id: "ado_g",
+              label: "Garçon, ado",
+              emoji: "🧑",
+              scale: 1.0,
+              skin: "#8A5A38",
+            },
+            {
+              id: "ado_f",
+              label: "Fille, ado",
+              emoji: "👩",
+              scale: 0.96,
+              skin: "#946239",
+            },
+          ],
+          difficulties: ["debutant", "intermediaire", "expert", "legendaire"],
+          diffLabel: {
+            debutant: "Débutant",
+            intermediaire: "Intermédiaire",
+            expert: "Expert",
+            legendaire: "Légendaire",
+          },
+          diffSkill: {
+            debutant: 0.38,
+            intermediaire: 0.62,
+            expert: 0.84,
+            legendaire: 0.96,
+          },
+          waitZones: [
+            { x: -5, z: 3 },
+            { x: 5, z: 3 },
+            { x: -5, z: -3 },
+            { x: 5, z: -3 },
+          ],
+        };
+
+        function lerp(a, b, t) {
+          return a + (b - a) * t;
+        }
+        function clamp(v, mn, mx) {
+          return Math.max(mn, Math.min(mx, v));
+        }
+        function easeInOutQuad(t) {
+          return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        }
+        function degToRad(d) {
+          return (d * Math.PI) / 180;
+        }
+        function randRange(a, b) {
+          return a + Math.random() * (b - a);
+        }
+        function fmtPct(n) {
+          return (n * 100).toFixed(0) + "%";
+        }
+        function uid() {
+          return (
+            Math.random().toString(36).slice(2, 10) +
+            Date.now().toString(36).slice(-4)
+          );
+        }
+
+        /* ============================================================
+   STORAGE
+============================================================ */
+        const Storage = {
+          async get(key, shared = false) {
+            try {
+              const r = await window.storage.get(key, shared);
+              return r ? JSON.parse(r.value) : null;
+            } catch (e) {
+              return null;
+            }
+          },
+          async set(key, value, shared = false) {
+            try {
+              await window.storage.set(key, JSON.stringify(value), shared);
+              return true;
+            } catch (e) {
+              return false;
+            }
+          },
+          async list(prefix, shared = false) {
+            try {
+              const r = await window.storage.list(prefix, shared);
+              return r && r.keys ? r.keys : [];
+            } catch (e) {
+              return [];
+            }
+          },
+        };
+
+        function defaultProfile() {
+          return {
+            id: uid(),
+            name: "Joueur",
+            charType: "ado_g",
+            colors: {
+              primary: CFG.colorsPrimary[0],
+              secondary: CFG.colorsSecondary[2],
+            },
+            pattern: "solid",
+            stats: {
+              wins: 0,
+              losses: 0,
+              gamesPlayed: 0,
+              marblesWon: 0,
+              bestStreak: 0,
+              currentStreak: 0,
+            },
+          };
+        }
+        let PROFILE = defaultProfile(),
+          HISTORY = [];
+        async function loadProfile() {
+          const p = await Storage.get("profile:main", false);
+          if (p)
+            PROFILE = Object.assign(defaultProfile(), p, {
+              stats: Object.assign(defaultProfile().stats, p.stats || {}),
+            });
+          const h = await Storage.get("history:list", false);
+          if (h && Array.isArray(h)) HISTORY = h;
+        }
+        async function saveProfile() {
+          await Storage.set("profile:main", PROFILE, false);
+        }
+        async function pushHistory(entry) {
+          HISTORY.unshift(entry);
+          HISTORY = HISTORY.slice(0, 25);
+          await Storage.set("history:list", HISTORY, false);
+        }
+        async function pushLeaderboard() {
+          await Storage.set(
+            "leaderboard:" + PROFILE.id,
+            {
+              name: PROFILE.name || "Joueur",
+              wins: PROFILE.stats.wins,
+              losses: PROFILE.stats.losses,
+              marblesWon: PROFILE.stats.marblesWon,
+              bestStreak: PROFILE.stats.bestStreak,
+              updatedAt: Date.now(),
+            },
+            true,
+          );
+        }
+        async function fetchLeaderboard() {
+          const keys = await Storage.list("leaderboard:", true);
+          const rows = [];
+          for (const k of keys.slice(0, 60)) {
+            try {
+              const r = await window.storage.get(k, true);
+              if (r) rows.push(JSON.parse(r.value));
+            } catch (e) {}
+          }
+          rows.sort((a, b) => b.wins - a.wins || b.marblesWon - a.marblesWon);
+          return rows;
+        }
+
+        /* ============================================================
+   AUDIO
+============================================================ */
+        const AudioFX = (function () {
+          let ctx = null;
+          function ensure() {
+            if (!ctx) {
+              try {
+                ctx = new (window.AudioContext || window.webkitAudioContext)();
+              } catch (e) {}
+            }
+            return ctx;
+          }
+          function tone(freq, dur, type = "sine", vol = 0.18, delay = 0) {
+            const c = ensure();
+            if (!c) return;
+            const t0 = c.currentTime + delay;
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t0);
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(t0);
+            osc.stop(t0 + dur + 0.02);
+          }
+          function noiseBurst(dur, vol = 0.12) {
+            const c = ensure();
+            if (!c) return;
+            const bs = Math.floor(c.sampleRate * dur);
+            const buf = c.createBuffer(1, bs, c.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < bs; i++)
+              d[i] = (Math.random() * 2 - 1) * (1 - i / bs);
+            const src = c.createBufferSource();
+            src.buffer = buf;
+            const gain = c.createGain();
+            gain.gain.value = vol;
+            src.connect(gain);
+            gain.connect(c.destination);
+            src.start();
+          }
+          return {
+            knock() {
+              tone(randRange(700, 1100), 0.09, "triangle", 0.16);
+            },
+            whoosh() {
+              noiseBurst(0.28, 0.07);
+            },
+            fail() {
+              tone(220, 0.22, "sine", 0.12);
+              tone(160, 0.3, "sine", 0.1, 0.06);
+            },
+            success() {
+              tone(660, 0.12, "triangle", 0.16);
+              tone(880, 0.14, "triangle", 0.14, 0.07);
+            },
+            afluii() {
+              tone(300, 0.18, "sawtooth", 0.12);
+              tone(180, 0.3, "sawtooth", 0.12, 0.08);
+            },
+            titii() {
+              [523, 659, 784, 1046].forEach((f, i) =>
+                tone(f, 0.28, "triangle", 0.16, i * 0.09),
+              );
+            },
+            win() {
+              [523, 659, 784, 1046, 1318].forEach((f, i) =>
+                tone(f, 0.3, "triangle", 0.16, i * 0.1),
+              );
+            },
+            click() {
+              tone(500, 0.05, "square", 0.06);
+            },
+            drag() {
+              tone(randRange(300, 500), 0.04, "sine", 0.04);
+            },
+          };
+        })();
+
+        /* ============================================================
+   THREE.JS SCENE
+============================================================ */
+        let renderer, scene, camera, clock;
+        let groundGroup,
+          fieldGroup,
+          propsGroup,
+          charactersGroup,
+          marblesGroup,
+          particleGroup;
+        const canvas = document.getElementById("scene");
+
+        function makeCanvasTexture(draw, w = 256, h = 256) {
+          const cv = document.createElement("canvas");
+          cv.width = w;
+          cv.height = h;
+          const ctx = cv.getContext("2d");
+          draw(ctx, w, h);
+          const tex = new THREE.CanvasTexture(cv);
+          tex.needsUpdate = true;
+          return tex;
+        }
+
+        function buildGroundTexture() {
+          return makeCanvasTexture(
+            (ctx, w, h) => {
+              ctx.fillStyle = "#5C7A4A";
+              ctx.fillRect(0, 0, w, h);
+              for (let i = 0; i < 2200; i++) {
+                ctx.fillStyle =
+                  Math.random() < 0.5
+                    ? "rgba(70,100,55,.5)"
+                    : "rgba(110,140,80,.4)";
+                const x = Math.random() * w,
+                  y = Math.random() * h;
+                ctx.fillRect(x, y, 1.6, 3 + Math.random() * 3);
+              }
+              const cx = w * 0.5,
+                half = w * 0.16;
+              const grad = ctx.createLinearGradient(
+                cx - half - 14,
+                0,
+                cx + half + 14,
+                0,
+              );
+              grad.addColorStop(0, "rgba(179,63,28,0)");
+              grad.addColorStop(0.15, "rgba(179,63,28,.95)");
+              grad.addColorStop(0.85, "rgba(179,63,28,.95)");
+              grad.addColorStop(1, "rgba(179,63,28,0)");
+              ctx.fillStyle = grad;
+              ctx.fillRect(cx - half - 14, 0, half * 2 + 28, h);
+            },
+            1024,
+            1024,
+          );
+        }
+
+        function buildScene() {
+          renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          scene = new THREE.Scene();
+          const skyColor = new THREE.Color("#7FC4E8");
+          scene.background = skyColor;
+          scene.fog = new THREE.Fog(skyColor.getHex(), 26, 95);
+          camera = new THREE.PerspectiveCamera(
+            52,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            220,
+          );
+          camera.position.set(0, 6, 16);
+          const hemi = new THREE.HemisphereLight("#bfe3ff", "#8a5a35", 0.65);
+          scene.add(hemi);
+          const sun = new THREE.DirectionalLight("#FFF3D6", 1.15);
+          sun.position.set(18, 26, 10);
+          sun.castShadow = true;
+          sun.shadow.mapSize.set(2048, 2048);
+          sun.shadow.camera.left = -34;
+          sun.shadow.camera.right = 34;
+          sun.shadow.camera.top = 34;
+          sun.shadow.camera.bottom = -34;
+          sun.shadow.camera.near = 1;
+          sun.shadow.camera.far = 90;
+          sun.shadow.bias = -0.0015;
+          scene.add(sun);
+          scene.add(sun.target);
+          groundGroup = new THREE.Group();
+          scene.add(groundGroup);
+          fieldGroup = new THREE.Group();
+          scene.add(fieldGroup);
+          propsGroup = new THREE.Group();
+          scene.add(propsGroup);
+          charactersGroup = new THREE.Group();
+          scene.add(charactersGroup);
+          marblesGroup = new THREE.Group();
+          scene.add(marblesGroup);
+          particleGroup = new THREE.Group();
+          scene.add(particleGroup);
+          buildGround();
+          buildField();
+          buildDecorations();
+          clock = new THREE.Clock();
+          window.addEventListener("resize", onResize);
+        }
+        function onResize() {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          resizeTrajCanvas();
+        }
+
+        function buildGround() {
+          const totalLen = CFG.l1Dist + CFG.l2Dist + CFG.l3Extra + 14;
+          const tex = buildGroundTexture();
+          tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+          const geo = new THREE.PlaneGeometry(40, totalLen + 20);
+          const mat = new THREE.MeshStandardMaterial({
+            map: tex,
+            roughness: 0.95,
+            metalness: 0,
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.position.set(
+            0,
+            0,
+            -(CFG.l2Dist + CFG.l3Extra - CFG.l1Dist) / 2 + 2,
+          );
+          mesh.receiveShadow = true;
+          groundGroup.add(mesh);
+        }
+
+        function makeLabelSprite(text, color) {
+          const tex = makeCanvasTexture(
+            (ctx, w, h) => {
+              ctx.clearRect(0, 0, w, h);
+              ctx.font = "bold 64px Segoe UI,sans-serif";
+              ctx.fillStyle = color || "#F2B705";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.shadowColor = "rgba(0,0,0,.6)";
+              ctx.shadowBlur = 10;
+              ctx.fillText(text, w / 2, h / 2);
+            },
+            256,
+            128,
+          );
+          const mat = new THREE.SpriteMaterial({
+            map: tex,
+            transparent: true,
+            depthTest: false,
+          });
+          const spr = new THREE.Sprite(mat);
+          spr.scale.set(1.6, 0.8, 1);
+          return spr;
+        }
+
+        function buildField() {
+          const sq = new THREE.Mesh(
+            new THREE.BoxGeometry(CFG.squareHalf * 2, 0.04, CFG.squareHalf * 2),
+            new THREE.MeshStandardMaterial({
+              color: "#9C4A22",
+              roughness: 0.9,
+            }),
+          );
+          sq.position.y = 0.02;
+          sq.receiveShadow = true;
+          fieldGroup.add(sq);
+          const edges = new THREE.LineSegments(
+            new THREE.EdgesGeometry(
+              new THREE.BoxGeometry(
+                CFG.squareHalf * 2 + 0.02,
+                0.05,
+                CFG.squareHalf * 2 + 0.02,
+              ),
+            ),
+            new THREE.LineBasicMaterial({ color: "#F2B705" }),
+          );
+          edges.position.y = 0.03;
+          fieldGroup.add(edges);
+          const lbl = makeLabelSprite("CARRÉ", "#F2B705");
+          lbl.position.set(0, 1.1, 0);
+          fieldGroup.add(lbl);
+          [
+            ["L1", CFG.l1Dist, "#5FA8D3"],
+            ["L2", -CFG.l2Dist, "#4F7942"],
+            ["L3", -(CFG.l2Dist + CFG.l3Extra), "#C23A2E"],
+          ].forEach(([name, z, color]) => {
+            const strip = new THREE.Mesh(
+              new THREE.BoxGeometry(7, 0.03, 0.09),
+              new THREE.MeshStandardMaterial({
+                color,
+                emissive: color,
+                emissiveIntensity: 0.35,
+                roughness: 0.6,
+              }),
+            );
+            strip.position.set(0, 0.02, z);
+            fieldGroup.add(strip);
+            const lbl2 = makeLabelSprite(name, color);
+            lbl2.position.set(4.2, 0.9, z);
+            fieldGroup.add(lbl2);
+          });
+        }
+
+        function lowPolyTree() {
+          const g = new THREE.Group();
+          const trunkH = randRange(1.1, 1.7);
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.07, 0.11, trunkH, 6),
+            new THREE.MeshStandardMaterial({
+              color: "#6B4226",
+              roughness: 0.95,
+            }),
+          );
+          trunk.position.y = trunkH / 2;
+          trunk.castShadow = true;
+          g.add(trunk);
+          const cc = ["#3C6E47", "#4F7942", "#5C8A52"];
+          for (let i = 0; i < 3; i++) {
+            const r = randRange(0.55, 0.9) * (1 - i * 0.12);
+            const crown = new THREE.Mesh(
+              new THREE.SphereGeometry(r, 7, 6),
+              new THREE.MeshStandardMaterial({
+                color: cc[i % cc.length],
+                roughness: 0.9,
+              }),
+            );
+            crown.position.set(
+              randRange(-0.15, 0.15),
+              trunkH + i * 0.35,
+              randRange(-0.15, 0.15),
+            );
+            crown.castShadow = true;
+            g.add(crown);
+          }
+          return g;
+        }
+        function lowPolyHut() {
+          const g = new THREE.Group();
+          const base = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.9, 0.95, 1.0, 10),
+            new THREE.MeshStandardMaterial({ color: "#C8945A", roughness: 1 }),
+          );
+          base.position.y = 0.5;
+          base.castShadow = true;
+          base.receiveShadow = true;
+          g.add(base);
+          const roof = new THREE.Mesh(
+            new THREE.ConeGeometry(1.15, 0.8, 10),
+            new THREE.MeshStandardMaterial({ color: "#8C5A2B", roughness: 1 }),
+          );
+          roof.position.y = 1.4;
+          roof.castShadow = true;
+          g.add(roof);
+          return g;
+        }
+        function rockCluster() {
+          const g = new THREE.Group();
+          const n = 2 + Math.floor(Math.random() * 3);
+          for (let i = 0; i < n; i++) {
+            const r = randRange(0.12, 0.3);
+            const rock = new THREE.Mesh(
+              new THREE.DodecahedronGeometry(r, 0),
+              new THREE.MeshStandardMaterial({
+                color: "#8a8378",
+                roughness: 1,
+              }),
+            );
+            rock.position.set(
+              randRange(-0.3, 0.3),
+              r * 0.6,
+              randRange(-0.3, 0.3),
+            );
+            rock.rotation.set(Math.random(), Math.random(), Math.random());
+            rock.castShadow = true;
+            rock.receiveShadow = true;
+            g.add(rock);
+          }
+          return g;
+        }
+        function tallGrassTuft() {
+          const g = new THREE.Group();
+          const mat = new THREE.MeshStandardMaterial({
+            color: "#6E9450",
+            roughness: 1,
+            side: THREE.DoubleSide,
+          });
+          for (let i = 0; i < 5; i++) {
+            const h = randRange(0.25, 0.5);
+            const blade = new THREE.Mesh(
+              new THREE.ConeGeometry(0.025, h, 3),
+              mat,
+            );
+            blade.position.set(
+              randRange(-0.1, 0.1),
+              h / 2,
+              randRange(-0.1, 0.1),
+            );
+            blade.rotation.z = randRange(-0.25, 0.25);
+            g.add(blade);
+          }
+          return g;
+        }
+        function buildDecorations() {
+          const minZ = -(CFG.l2Dist + CFG.l3Extra) - 9,
+            maxZ = CFG.l1Dist + 9,
+            cH = 4.6;
+          for (let i = 0; i < 26; i++) {
+            const z = randRange(minZ, maxZ),
+              side = Math.random() < 0.5 ? -1 : 1,
+              x = side * randRange(cH + 1, 17);
+            let obj;
+            const r = Math.random();
+            if (r < 0.4) obj = lowPolyTree();
+            else if (r < 0.55) obj = lowPolyHut();
+            else if (r < 0.75) obj = rockCluster();
+            else obj = tallGrassTuft();
+            obj.position.set(x, 0, z);
+            obj.scale.setScalar(randRange(0.8, 1.3));
+            obj.rotation.y = Math.random() * Math.PI * 2;
+            propsGroup.add(obj);
+          }
+          for (let i = 0; i < 40; i++) {
+            const z = randRange(minZ, maxZ),
+              x = (Math.random() < 0.5 ? -1 : 1) * randRange(0.9, cH * 1.4);
+            const tuft = tallGrassTuft();
+            tuft.position.set(x, 0, z);
+            propsGroup.add(tuft);
+          }
+        }
+
+        /* ============================================================
+   CAMÉRA CORRIGÉE : rotation 360°, zoom, pincement, 
+   vues preset, pas de traversée de sol
+============================================================ */
+        const CamCtrl = {
+          mode: "orbit",
+          target: new THREE.Vector3(0, 0.6, 0),
+          desiredTarget: new THREE.Vector3(0, 0.6, 0),
+          sph: { radius: 16, theta: 0.15, phi: 1.1 },
+          desiredSph: { radius: 16, theta: 0.15, phi: 1.1 },
+          dragActive: false,
+          lastX: 0,
+          lastY: 0,
+          pinchDist: 0,
+          activePointers: {},
+          followObj: null,
+          userOrbitEnabled: true,
+
+          setOrbit(tv, r, th, ph) {
+            this.desiredTarget.copy(tv);
+            this.desiredSph.radius = clamp(r, 2, 50);
+            this.desiredSph.theta = th;
+            this.desiredSph.phi = clamp(ph, 0.12, 1.52);
+          },
+
+          update(dt) {
+            const s = this.sph,
+              d = this.desiredSph,
+              k = clamp(dt * 5.5, 0, 1);
+            s.radius = lerp(s.radius, d.radius, k);
+            let dTheta = d.theta - s.theta;
+            while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+            while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+            s.theta += dTheta * k;
+            s.phi = lerp(s.phi, d.phi, k);
+            this.target.lerp(this.desiredTarget, k);
+            const phi = clamp(s.phi, 0.12, 1.52);
+            const sinPhi = Math.sin(phi),
+              cosPhi = Math.cos(phi);
+            const rawY = this.target.y + s.radius * cosPhi;
+            const y = Math.max(rawY, 0.25);
+            camera.position.set(
+              this.target.x + s.radius * sinPhi * Math.sin(s.theta),
+              y,
+              this.target.z + s.radius * sinPhi * Math.cos(s.theta),
+            );
+            camera.lookAt(this.target);
+          },
+        };
+
+        function initCameraInput() {
+          canvas.addEventListener(
+            "pointerdown",
+            (e) => {
+              if (shootState && shootState.active) return;
+              if (!CamCtrl.userOrbitEnabled) return;
+              CamCtrl.activePointers[e.pointerId] = {
+                x: e.clientX,
+                y: e.clientY,
+              };
+              const ids = Object.keys(CamCtrl.activePointers);
+              if (ids.length === 1) {
+                CamCtrl.dragActive = true;
+                CamCtrl.lastX = e.clientX;
+                CamCtrl.lastY = e.clientY;
+              } else if (ids.length === 2) {
+                const p1 = CamCtrl.activePointers[ids[0]],
+                  p2 = CamCtrl.activePointers[ids[1]];
+                CamCtrl.pinchDist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+              }
+            },
+            { passive: true },
+          );
+
+          window.addEventListener(
+            "pointermove",
+            (e) => {
+              if (!CamCtrl.activePointers[e.pointerId]) return;
+              if (shootState && shootState.active) return;
+              CamCtrl.activePointers[e.pointerId] = {
+                x: e.clientX,
+                y: e.clientY,
+              };
+              const ids = Object.keys(CamCtrl.activePointers);
+              if (ids.length >= 2) {
+                const p1 = CamCtrl.activePointers[ids[0]],
+                  p2 = CamCtrl.activePointers[ids[1]];
+                const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+                if (CamCtrl.pinchDist > 0) {
+                  const delta = d - CamCtrl.pinchDist;
+                  CamCtrl.desiredSph.radius = clamp(
+                    CamCtrl.desiredSph.radius - delta * 0.03,
+                    2,
+                    50,
+                  );
+                }
+                CamCtrl.pinchDist = d;
+                return;
+              }
+              if (!CamCtrl.dragActive || !CamCtrl.userOrbitEnabled) return;
+              const dx = e.clientX - CamCtrl.lastX,
+                dy = e.clientY - CamCtrl.lastY;
+              CamCtrl.lastX = e.clientX;
+              CamCtrl.lastY = e.clientY;
+              CamCtrl.desiredSph.theta -= dx * 0.005;
+              CamCtrl.desiredSph.phi = clamp(
+                CamCtrl.desiredSph.phi - dy * 0.003,
+                0.12,
+                1.52,
+              );
+            },
+            { passive: true },
+          );
+
+          window.addEventListener(
+            "pointerup",
+            (e) => {
+              delete CamCtrl.activePointers[e.pointerId];
+              if (Object.keys(CamCtrl.activePointers).length < 2)
+                CamCtrl.pinchDist = 0;
+              if (Object.keys(CamCtrl.activePointers).length === 0)
+                CamCtrl.dragActive = false;
+            },
+            { passive: true },
+          );
+
+          window.addEventListener(
+            "pointercancel",
+            (e) => {
+              delete CamCtrl.activePointers[e.pointerId];
+              CamCtrl.dragActive = false;
+              CamCtrl.pinchDist = 0;
+            },
+            { passive: true },
+          );
+
+          canvas.addEventListener(
+            "wheel",
+            (e) => {
+              if (!CamCtrl.userOrbitEnabled) return;
+              CamCtrl.desiredSph.radius = clamp(
+                CamCtrl.desiredSph.radius + e.deltaY * 0.014,
+                2,
+                50,
+              );
+            },
+            { passive: true },
+          );
+        }
+
+        function initCamButtons() {
+          document.getElementById("camOrbit").addEventListener("click", () => {
+            CamCtrl.userOrbitEnabled = true;
+            CamCtrl.mode = "orbit";
+            CamCtrl.setOrbit(new THREE.Vector3(0, 0.6, 0), 16, 0.15, 1.1);
+            highlightCamBtn("camOrbit");
+          });
+          document.getElementById("camTop").addEventListener("click", () => {
+            CamCtrl.userOrbitEnabled = false;
+            CamCtrl.mode = "top";
+            CamCtrl.setOrbit(new THREE.Vector3(0, 0, 0), 30, 0.15, 0.08);
+            highlightCamBtn("camTop");
+          });
+          document.getElementById("camBehind").addEventListener("click", () => {
+            CamCtrl.mode = "behind";
+            CamCtrl.userOrbitEnabled = false;
+            const ap = Game.orderList[Game.orderIdx];
+            if (ap) {
+              const z = lineZ(ap.currentLine);
+              CamCtrl.setOrbit(
+                new THREE.Vector3(0, 0.8, z + 1.5),
+                5.5,
+                Math.PI,
+                1.05,
+              );
+            }
+            highlightCamBtn("camBehind");
+          });
+          document.getElementById("camReset").addEventListener("click", () => {
+            CamCtrl.userOrbitEnabled = true;
+            CamCtrl.mode = "orbit";
+            CamCtrl.setOrbit(new THREE.Vector3(0, 0.6, 0), 16, 0.15, 1.1);
+            highlightCamBtn("camOrbit");
+          });
+        }
+        function highlightCamBtn(id) {
+          document
+            .querySelectorAll(".cam-btn")
+            .forEach((b) => b.classList.remove("active"));
+          document.getElementById(id).classList.add("active");
+        }
+
+        /* ============================================================
+   PERSONNAGES
+============================================================ */
+        function buildClothTexture(colorHex, patternId) {
+          return makeCanvasTexture(
+            (ctx, w, h) => {
+              ctx.fillStyle = colorHex;
+              ctx.fillRect(0, 0, w, h);
+              const accent = "rgba(255,255,255,.35)";
+              if (patternId === "raye") {
+                ctx.fillStyle = accent;
+                for (let x = 0; x < w; x += 22) ctx.fillRect(x, 0, 10, h);
+              } else if (patternId === "zigzag") {
+                ctx.strokeStyle = accent;
+                ctx.lineWidth = 8;
+                for (let y = -20; y < h + 20; y += 26) {
+                  ctx.beginPath();
+                  for (let x = 0; x <= w; x += 16)
+                    ctx.lineTo(x, y + ((x / 16) % 2 === 0 ? 0 : 16));
+                  ctx.stroke();
+                }
+              } else if (patternId === "losange") {
+                ctx.fillStyle = accent;
+                const s = 24;
+                for (let y = 0; y < h + s; y += s)
+                  for (let x = 0; x < w + s; x += s)
+                    if (((x + y) / s) % 2 === 0) {
+                      ctx.beginPath();
+                      ctx.moveTo(x, y - s / 2);
+                      ctx.lineTo(x + s / 2, y);
+                      ctx.lineTo(x, y + s / 2);
+                      ctx.lineTo(x - s / 2, y);
+                      ctx.closePath();
+                      ctx.fill();
+                    }
+              }
+            },
+            128,
+            128,
+          );
+        }
+
+        function createCharacter(opts) {
+          const def =
+            CFG.charTypes.find((c) => c.id === opts.charType) ||
+            CFG.charTypes[2];
+          const skin = new THREE.MeshStandardMaterial({
+            color: def.skin,
+            roughness: 0.85,
+          });
+          const topMat = new THREE.MeshStandardMaterial({
+            map: buildClothTexture(opts.colors.primary, opts.pattern),
+            roughness: 0.85,
+          });
+          const bottomMat = new THREE.MeshStandardMaterial({
+            map: buildClothTexture(opts.colors.secondary, opts.pattern),
+            roughness: 0.85,
+          });
+          const hairMat = new THREE.MeshStandardMaterial({
+            color: "#1c120a",
+            roughness: 0.9,
+          });
+          const root = new THREE.Group();
+          root.scale.setScalar(def.scale);
+          const hips = new THREE.Group();
+          hips.position.y = 0.92;
+          root.add(hips);
+          const pelvis = new THREE.Mesh(
+            new THREE.BoxGeometry(0.34, 0.18, 0.2),
+            bottomMat,
+          );
+          pelvis.castShadow = true;
+          hips.add(pelvis);
+          function leg(side) {
+            const g = new THREE.Group();
+            g.position.set(side * 0.1, -0.02, 0);
+            const thigh = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.07, 0.06, 0.42, 7),
+              bottomMat,
+            );
+            thigh.position.y = -0.21;
+            thigh.castShadow = true;
+            g.add(thigh);
+            const knee = new THREE.Group();
+            knee.position.y = -0.42;
+            g.add(knee);
+            const shin = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.055, 0.045, 0.4, 7),
+              skin,
+            );
+            shin.position.y = -0.2;
+            shin.castShadow = true;
+            knee.add(shin);
+            const foot = new THREE.Mesh(
+              new THREE.BoxGeometry(0.1, 0.06, 0.18),
+              new THREE.MeshStandardMaterial({
+                color: "#3b2414",
+                roughness: 0.9,
+              }),
+            );
+            foot.position.set(0, -0.42, 0.04);
+            foot.castShadow = true;
+            knee.add(foot);
+            g.userData.knee = knee;
+            return g;
+          }
+          const legL = leg(-1),
+            legR = leg(1);
+          hips.add(legL, legR);
+          const torsoPivot = new THREE.Group();
+          torsoPivot.position.y = 0.1;
+          hips.add(torsoPivot);
+          const torso = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.21, 0.24, 0.5, 8),
+            topMat,
+          );
+          torso.position.y = 0.27;
+          torso.castShadow = true;
+          torsoPivot.add(torso);
+          const neck = new THREE.Group();
+          neck.position.y = 0.54;
+          torsoPivot.add(neck);
+          const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.16, 10, 8),
+            skin,
+          );
+          head.position.y = 0.16;
+          head.castShadow = true;
+          neck.add(head);
+          const hair = new THREE.Mesh(
+            new THREE.SphereGeometry(
+              0.165,
+              10,
+              8,
+              0,
+              Math.PI * 2,
+              0,
+              Math.PI * 0.55,
+            ),
+            hairMat,
+          );
+          hair.position.y = 0.21;
+          hair.castShadow = true;
+          neck.add(hair);
+          const eyeMat = new THREE.MeshStandardMaterial({ color: "#1b1208" });
+          [-1, 1].forEach((s) => {
+            const eye = new THREE.Mesh(
+              new THREE.SphereGeometry(0.018, 6, 6),
+              eyeMat,
+            );
+            eye.position.set(s * 0.06, 0.17, 0.14);
+            neck.add(eye);
+          });
+          const mouth = new THREE.Mesh(
+            new THREE.BoxGeometry(0.07, 0.012, 0.01),
+            eyeMat,
+          );
+          mouth.position.set(0, 0.1, 0.155);
+          neck.add(mouth);
+          function arm(side) {
+            const sh = new THREE.Group();
+            sh.position.set(side * 0.24, 0.46, 0);
+            const upper = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.055, 0.05, 0.32, 7),
+              topMat,
+            );
+            upper.position.y = -0.16;
+            upper.castShadow = true;
+            sh.add(upper);
+            const elbow = new THREE.Group();
+            elbow.position.y = -0.32;
+            sh.add(elbow);
+            const fore = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.045, 0.04, 0.3, 7),
+              skin,
+            );
+            fore.position.y = -0.15;
+            fore.castShadow = true;
+            elbow.add(fore);
+            const hand = new THREE.Mesh(
+              new THREE.SphereGeometry(0.055, 8, 8),
+              skin,
+            );
+            hand.position.y = -0.32;
+            hand.castShadow = true;
+            elbow.add(hand);
+            sh.userData.elbow = elbow;
+            sh.userData.hand = hand;
+            return sh;
+          }
+          const armL = arm(-1),
+            armR = arm(1);
+          torsoPivot.add(armL, armR);
+          root.userData = {
+            hips,
+            torsoPivot,
+            neck,
+            armL,
+            armR,
+            legL,
+            legR,
+            def,
+          };
+          return root;
+        }
+
+        function setEuler(obj, x, y, z) {
+          if (obj) obj.rotation.set(x, y, z);
+        }
+        function poseIdle(ch, t) {
+          const u = ch.userData;
+          if (!u.hips) return;
+          u.hips.position.y = 0.92 + Math.sin(t * 1.6) * 0.009;
+          setEuler(u.armL, 0.08 + Math.sin(t * 1.3) * 0.03, 0, 0.12);
+          setEuler(u.armR, 0.08 + Math.cos(t * 1.3) * 0.03, 0, -0.12);
+          setEuler(u.torsoPivot, Math.sin(t * 1.1) * 0.015, 0, 0);
+          setEuler(
+            u.neck,
+            Math.sin(t * 0.9) * 0.02,
+            Math.sin(t * 0.5) * 0.05,
+            0,
+          );
+          setEuler(u.legL, 0, 0, 0);
+          setEuler(u.legR, 0, 0, 0);
+        }
+        function poseWindup(ch, p) {
+          const u = ch.userData;
+          if (!u.armR) return;
+          const e = easeInOutQuad(p);
+          setEuler(
+            u.armR,
+            lerp(0.08, -1.9, e),
+            lerp(0, 0.5, e),
+            lerp(-0.12, -0.3, e),
+          );
+          setEuler(u.armL, lerp(0.08, 0.9, e), 0, lerp(0.12, 0.5, e));
+          setEuler(u.torsoPivot, lerp(0, -0.22, e), lerp(0, 0.15, e), 0);
+          setEuler(u.legR, lerp(0, -0.18, e), 0, 0);
+        }
+        function poseRelease(ch, p) {
+          const u = ch.userData;
+          if (!u.armR) return;
+          const e = easeInOutQuad(p);
+          setEuler(
+            u.armR,
+            lerp(-1.9, 0.65, e),
+            lerp(0.5, -0.1, e),
+            lerp(-0.3, 0.05, e),
+          );
+          setEuler(u.armL, lerp(0.9, 0.0, e), 0, lerp(0.5, 0.12, e));
+          setEuler(u.torsoPivot, lerp(-0.22, 0.18, e), lerp(0.15, -0.05, e), 0);
+          setEuler(u.legR, lerp(-0.18, 0.12, e), 0, 0);
+        }
+        function poseCelebrate(ch, t) {
+          const u = ch.userData;
+          if (!u.hips) return;
+          const jump = Math.abs(Math.sin(t * 6)) * 0.18;
+          u.hips.position.y = 0.92 + jump;
+          setEuler(u.armL, -2.2 + Math.sin(t * 8) * 0.15, 0, 0.3);
+          setEuler(u.armR, -2.2 + Math.cos(t * 8) * 0.15, 0, -0.3);
+          setEuler(u.torsoPivot, 0, Math.sin(t * 4) * 0.25, 0);
+          setEuler(u.neck, -0.1, Math.sin(t * 4) * 0.2, 0);
+          setEuler(u.legL, -jump * 0.6, 0, 0);
+          setEuler(u.legR, -jump * 0.6, 0, 0);
+        }
+        function poseFail(ch, t) {
+          const u = ch.userData;
+          if (!u.hips) return;
+          u.hips.position.y = 0.9;
+          setEuler(u.armL, 0.5, 0, 0.18);
+          setEuler(u.armR, 0.5, 0, -0.18);
+          setEuler(u.torsoPivot, 0.35, 0, 0);
+          setEuler(u.neck, 0.35, Math.sin(t * 2) * 0.05, 0);
+        }
+        function poseWatch(ch, t, targetPos) {
+          const u = ch.userData;
+          if (!u.hips) return;
+          u.hips.position.y = 0.92 + Math.sin(t * 0.9) * 0.006;
+          setEuler(u.armL, 0.1, 0, 0.15);
+          setEuler(u.armR, 0.1, 0, -0.15);
+          if (targetPos) {
+            const dx = targetPos.x - ch.position.x,
+              dz = targetPos.z - ch.position.z;
+            const angle = Math.atan2(dx, dz);
+            const localAngle = angle - ch.rotation.y;
+            setEuler(u.neck, 0, clamp(localAngle, -1.2, 1.2), 0);
+          }
+          setEuler(u.torsoPivot, 0, 0, 0);
+          setEuler(u.legL, 0, 0, 0);
+          setEuler(u.legR, 0, 0, 0);
+        }
+        function poseWalk(ch, t) {
+          const u = ch.userData;
+          if (!u.legL) return;
+          const sw = Math.sin(t * 7);
+          setEuler(u.legL, sw * 0.5, 0, 0);
+          setEuler(u.legR, -sw * 0.5, 0, 0);
+          setEuler(u.armL, -sw * 0.4, 0, 0.1);
+          setEuler(u.armR, sw * 0.4, 0, -0.1);
+          u.hips.position.y = 0.92 + Math.abs(Math.cos(t * 7)) * 0.04;
+        }
+        function poseAim(ch, t) {
+          const u = ch.userData;
+          if (!u.armR) return;
+          setEuler(u.armR, -0.6 + Math.sin(t * 2) * 0.03, 0, -0.1);
+          setEuler(u.armL, -0.3, 0, 0.2);
+          setEuler(u.torsoPivot, -0.1, 0, 0);
+          setEuler(u.neck, -0.15, 0, 0);
+        }
+
+        /* ============================================================
+   PARTICULES
+============================================================ */
+        let DUST_TEX = null;
+        const dustSystems = [];
+        function dustTexture() {
+          return makeCanvasTexture(
+            (ctx, w, h) => {
+              const g = ctx.createRadialGradient(
+                w / 2,
+                h / 2,
+                0,
+                w / 2,
+                h / 2,
+                w / 2,
+              );
+              g.addColorStop(0, "rgba(220,170,120,.9)");
+              g.addColorStop(1, "rgba(220,170,120,0)");
+              ctx.fillStyle = g;
+              ctx.fillRect(0, 0, w, h);
+            },
+            64,
+            64,
+          );
+        }
+        function spawnDust(pos, amount = 14) {
+          if (!DUST_TEX) DUST_TEX = dustTexture();
+          const n = amount;
+          const positions = new Float32Array(n * 3);
+          const velocities = [];
+          for (let i = 0; i < n; i++) {
+            positions[i * 3] = pos.x;
+            positions[i * 3 + 1] = pos.y + 0.02;
+            positions[i * 3 + 2] = pos.z;
+            velocities.push(
+              new THREE.Vector3(
+                randRange(-1.2, 1.2),
+                randRange(0.5, 2.0),
+                randRange(-1.2, 1.2),
+              ),
+            );
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+          const mat = new THREE.PointsMaterial({
+            size: 0.16,
+            map: DUST_TEX,
+            color: "#caa06a",
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+          });
+          const pts = new THREE.Points(geo, mat);
+          particleGroup.add(pts);
+          dustSystems.push({ pts, velocities, life: 0, maxLife: 0.9 });
+        }
+        function updateDust(dt) {
+          for (let i = dustSystems.length - 1; i >= 0; i--) {
+            const s = dustSystems[i];
+            s.life += dt;
+            const arr = s.pts.geometry.attributes.position.array;
+            for (let j = 0; j < s.velocities.length; j++) {
+              arr[j * 3] += s.velocities[j].x * dt * 0.6;
+              arr[j * 3 + 1] += s.velocities[j].y * dt * 0.6;
+              s.velocities[j].y -= dt * 2;
+              arr[j * 3 + 2] += s.velocities[j].z * dt * 0.6;
+            }
+            s.pts.geometry.attributes.position.needsUpdate = true;
+            s.pts.material.opacity = clamp(1 - s.life / s.maxLife, 0, 1) * 0.85;
+            if (s.life >= s.maxLife) {
+              particleGroup.remove(s.pts);
+              s.pts.geometry.dispose();
+              s.pts.material.dispose();
+              dustSystems.splice(i, 1);
+            }
+          }
+        }
+
+        function spawnTitiiParticles() {
+          for (let i = 0; i < 30; i++) {
+            const el = document.createElement("div");
+            const angle = Math.random() * 360,
+              dist = 100 + Math.random() * 200;
+            const tx = Math.cos(degToRad(angle)) * dist,
+              ty = Math.sin(degToRad(angle)) * dist;
+            const colors = [
+              "#F2B705",
+              "#C23A2E",
+              "#4F7942",
+              "#2E86AB",
+              "#ffffff",
+            ];
+            const size = 8 + Math.random() * 16;
+            Object.assign(el.style, {
+              position: "fixed",
+              left: "50%",
+              top: "50%",
+              width: size + "px",
+              height: size + "px",
+              borderRadius: "50%",
+              background: colors[Math.floor(Math.random() * colors.length)],
+              zIndex: 100,
+              pointerEvents: "none",
+              "--tx": tx + "px",
+              "--ty": ty + "px",
+              animation: `titiiParticle .9s ease forwards ${Math.random() * 0.3}s`,
+            });
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1200);
+          }
+        }
+
+        /* ============================================================
+   PHYSIQUE DES BILLES — CORRIGÉE COMPLÈTEMENT
+   - Sous-steps adaptatifs basés sur la vitesse (anti-tunneling / CCD léger)
+   - Collisions bille-bille réalistes avec conservation d'énergie
+   - Rebonds sol avec friction plus naturelle (roulement, pas d'arrêt brutal)
+   - Détection sortie précise (surface complète hors limite)
+   - Jamais traversée sol
+============================================================ */
+        function makeMarbleMesh(colorHex) {
+          const m = new THREE.Mesh(
+            new THREE.SphereGeometry(CFG.marbleRadius, 14, 12),
+            new THREE.MeshStandardMaterial({
+              color: colorHex || "#2E86AB",
+              roughness: 0.12,
+              metalness: 0.35,
+              envMapIntensity: 0.5,
+            }),
+          );
+          m.castShadow = true;
+          return m;
+        }
+        function createMarble(pos, colorHex, isLance, owner) {
+          const mesh = makeMarbleMesh(colorHex);
+          mesh.position.copy(pos);
+          marblesGroup.add(mesh);
+          return {
+            mesh,
+            pos: mesh.position.clone(),
+            vel: new THREE.Vector3(),
+            settled: true,
+            isLance: !!isLance,
+            owner: owner || null,
+            spinX: 0,
+            spinZ: 0,
+            restTimer: 0,
+            touchedTimer: 0,
+          };
+        }
+        function removeMarble(m) {
+          if (m && m.mesh && m.mesh.parent) {
+            marblesGroup.remove(m.mesh);
+            m.mesh.geometry.dispose();
+            m.mesh.material.dispose();
+          }
+        }
+
+        /* CORRECTION 3 : Détection de sortie précise.
+   Une bille n'est "sortie" que lorsque la TOTALITÉ de sa surface est hors du carré
+   (centre + rayon entièrement au-delà de la limite), jamais seulement son centre. */
+        function isMarbleOutOfSquare(m) {
+          const half = CFG.squareHalf;
+          return (
+            m.pos.x + CFG.marbleRadius < -half ||
+            m.pos.x - CFG.marbleRadius > half ||
+            m.pos.z + CFG.marbleRadius < -half ||
+            m.pos.z - CFG.marbleRadius > half
+          );
+        }
+
+        /* ------------------------------------------------------------
+   Un seul sous-pas de simulation (intégration + collisions)
+------------------------------------------------------------ */
+        function stepPhysicsSub(marbles, dt) {
+          const r = CFG.marbleRadius;
+          const minDist = r * 2.0;
+          const minDistSq = minDist * minDist;
+
+          for (const m of marbles) {
+            if (m.settled) continue;
+            // Gravité
+            m.vel.y -= CFG.gravity * dt;
+            // Mouvement
+            m.pos.x += m.vel.x * dt;
+            m.pos.y += m.vel.y * dt;
+            m.pos.z += m.vel.z * dt;
+            // Collision sol — jamais traversée
+            if (m.pos.y < r) {
+              m.pos.y = r;
+              if (m.vel.y < -0.25) {
+                const impactSpeed = Math.abs(m.vel.y);
+                m.vel.y = -m.vel.y * CFG.restitution;
+                // Perte d'énergie horizontale modérée au rebond (pas de freinage brutal)
+                m.vel.x *= 0.94;
+                m.vel.z *= 0.94;
+                if (impactSpeed > 0.5) {
+                  spawnDust(new THREE.Vector3(m.pos.x, 0.01, m.pos.z), 3);
+                  AudioFX.knock();
+                }
+              } else {
+                m.vel.y = 0;
+              }
+              // CORRECTION 1 : frottement de roulement plus doux — permet à une bille
+              // touchée de rouler une distance réaliste avant de s'arrêter, au lieu
+              // d'être freinée presque instantanément.
+              // Assistance physique légère (jouabilité) : juste après un impact net,
+              // le frottement est temporairement réduit (touchedFrictionScale) pour
+              // que la bille touchée parcoure vraiment la distance que son impulsion
+              // mérite, au lieu de s'arrêter avant le bord — sans téléportation, sans
+              // tricherie : c'est juste moins de résistance de roulement pendant un
+              // court instant après le choc.
+              const horizSpeed = Math.hypot(m.vel.x, m.vel.z);
+              if (horizSpeed > 0.001) {
+                let frictionDecel = CFG.frictionCoeff * 0.42; // frottement de roulement réduit
+                if (m.touchedTimer > 0)
+                  frictionDecel *= CFG.touchedFrictionScale;
+                const newSpeed = Math.max(0, horizSpeed - frictionDecel * dt);
+                const scale = newSpeed / horizSpeed;
+                m.vel.x *= scale;
+                m.vel.z *= scale;
+              }
+              if (m.touchedTimer > 0)
+                m.touchedTimer = Math.max(0, m.touchedTimer - dt);
+              // Rotation visuelle approximée (roulement)
+              m.spinX = m.vel.z / r;
+              m.spinZ = -m.vel.x / r;
+            }
+            m.mesh.position.copy(m.pos);
+            // Rotation mesh
+            if (!m.settled) {
+              m.mesh.rotation.x += m.spinX * dt;
+              m.mesh.rotation.z += m.spinZ * dt;
+            }
+          }
+
+          // CORRECTION 2 : Collisions bille-bille — détection par balayage de segment
+          // (continuous collision detection léger) pour éviter le tunneling des billes
+          // rapides qui traversaient les billes du pot sans transmettre d'impulsion.
+          const len = marbles.length;
+          for (let i = 0; i < len; i++) {
+            const a = marbles[i];
+            for (let j = i + 1; j < len; j++) {
+              const b = marbles[j];
+              if (a.settled && b.settled) continue;
+
+              const dx0 = b.pos.x - a.pos.x,
+                dy0 = b.pos.y - a.pos.y,
+                dz0 = b.pos.z - a.pos.z;
+              const distSq = dx0 * dx0 + dy0 * dy0 + dz0 * dz0;
+
+              let colliding = distSq < minDistSq && distSq > 1e-10;
+
+              if (!colliding) {
+                // Vérifier si l'une des deux billes s'est rapprochée suffisamment vite
+                // pour avoir pu traverser l'autre durant ce sous-pas (anti-tunneling).
+                const relVel = new THREE.Vector3(
+                  a.vel.x - b.vel.x,
+                  a.vel.y - b.vel.y,
+                  a.vel.z - b.vel.z,
+                );
+                const relSpeed = relVel.length();
+                const approxTravel = relSpeed * dt;
+                if (
+                  approxTravel > minDist * 0.6 &&
+                  distSq < (minDist + approxTravel) * (minDist + approxTravel)
+                ) {
+                  // Approche : vérifier si la distance au point le plus proche du segment
+                  // de trajectoire relative passe sous le seuil de contact.
+                  const relPos = new THREE.Vector3(dx0, dy0, dz0);
+                  const relVelNorm =
+                    relSpeed > 1e-6
+                      ? relVel.clone().multiplyScalar(1 / relSpeed)
+                      : relVel.clone();
+                  const proj = relPos.dot(relVelNorm);
+                  if (proj > 0) {
+                    const closestDistSq = relPos.lengthSq() - proj * proj;
+                    if (closestDistSq < minDistSq) colliding = true;
+                  }
+                }
+              }
+
+              if (!colliding) continue;
+
+              const dist = Math.max(Math.sqrt(Math.max(distSq, 1e-10)), 1e-6);
+              const nx = dx0 / dist,
+                ny = dy0 / dist,
+                nz = dz0 / dist;
+              // Séparation pour éviter chevauchement
+              const overlap = Math.max((minDist - dist) * 0.5, 0);
+              if (!a.settled) {
+                a.pos.x -= nx * overlap;
+                a.pos.y = Math.max(r, a.pos.y - ny * overlap);
+                a.pos.z -= nz * overlap;
+              }
+              if (!b.settled) {
+                b.pos.x += nx * overlap;
+                b.pos.y = Math.max(r, b.pos.y + ny * overlap);
+                b.pos.z += nz * overlap;
+              }
+              // Vitesse relative projetée sur la normale (CORRECTION 2 : transfert d'impulsion complet)
+              const rvx = a.vel.x - b.vel.x,
+                rvy = a.vel.y - b.vel.y,
+                rvz = a.vel.z - b.vel.z;
+              const vn = rvx * nx + rvy * ny + rvz * nz;
+              if (vn > 0) {
+                // Masses égales : impulsion élastique avec restitution.
+                // impulse = -(1+restitution) * impactSpeed / 2 appliquée le long de la normale.
+                const collisionRestitution = 0.78; // billes dures : transfert d'énergie élevé
+                // Assistance physique légère (jouabilité) : impactForce*=1.35 — un
+                // impact net doit produire un résultat visible. On ne triche pas sur
+                // la position, seulement sur la quantité d'énergie transmise au choc,
+                // ce qui reste une collision physique normale, juste plus "vive".
+                const imp =
+                  vn * (1 + collisionRestitution) * 0.5 * CFG.impactBoost;
+                if (!a.settled) {
+                  a.vel.x -= imp * nx;
+                  a.vel.y -= imp * ny;
+                  a.vel.z -= imp * nz;
+                }
+                if (!b.settled) {
+                  b.vel.x += imp * nx;
+                  b.vel.y += imp * ny;
+                  b.vel.z += imp * nz;
+                }
+                // Réveiller la bille touchée si l'impact transmet une vitesse notable,
+                // et lui accorder une courte fenêtre de frottement réduit (friction*=0.85)
+                // pour qu'elle puisse vraiment rouler jusqu'au bord sur un bon tir.
+                const transferredSpeed = Math.hypot(imp * nx, imp * nz);
+                if (transferredSpeed > 0.02) {
+                  b.settled = false;
+                  b.restTimer = 0;
+                  b.touchedTimer = CFG.touchedFrictionWindow;
+                }
+                if (!a.settled) {
+                  a.restTimer = 0;
+                  a.touchedTimer = CFG.touchedFrictionWindow;
+                }
+                const speed = Math.abs(vn);
+                if (speed > 0.5) AudioFX.knock();
+                if (speed > 1.2) {
+                  document.getElementById("scene") &&
+                    document.getElementById("scene").classList.add("cam-shake");
+                  setTimeout(() => {
+                    const el = document.getElementById("scene");
+                    if (el) el.classList.remove("cam-shake");
+                  }, 250);
+                }
+              }
+              a.mesh.position.copy(a.pos);
+              b.mesh.position.copy(b.pos);
+            }
+          }
+
+          // Arrêt naturel — seulement après un court délai à vitesse très basse,
+          // pour éviter qu'une bille juste réveillée par un impact se "fige" en 1 frame.
+          for (const m of marbles) {
+            if (m.settled) continue;
+            const spd = m.vel.length();
+            const onGround = m.pos.y <= r + 0.003;
+            if (onGround && spd < CFG.stopSpeed) {
+              m.restTimer = (m.restTimer || 0) + dt;
+              if (m.restTimer > 0.08) {
+                m.vel.set(0, 0, 0);
+                m.spinX = 0;
+                m.spinZ = 0;
+                m.settled = true;
+              }
+            } else {
+              m.restTimer = 0;
+            }
+            m.mesh.position.copy(m.pos);
+          }
+        }
+
+        /* CORRECTION 1+2 : sous-pas adaptatifs selon la vitesse maximale du groupe,
+   pour qu'une bille de tir rapide ne "saute" jamais par-dessus une bille du
+   pot sans la toucher (anti-tunneling / CCD léger). */
+        function stepPhysics(marbles, dt) {
+          let maxSpeed = 0.001;
+          for (const m of marbles) {
+            if (!m.settled) {
+              const s = m.vel.length();
+              if (s > maxSpeed) maxSpeed = s;
+            }
+          }
+          // Distance max tolérée par sous-pas : une fraction du diamètre de la bille
+          const maxTravelPerSub = CFG.marbleRadius * 1.1;
+          let substeps = Math.ceil((maxSpeed * dt) / maxTravelPerSub);
+          substeps = clamp(substeps, 4, 16);
+          const subDt = dt / substeps;
+          for (let s = 0; s < substeps; s++) stepPhysicsSub(marbles, subDt);
+        }
+
+        function allSettled(marbles) {
+          return marbles.every((m) => m.settled);
+        }
+
+        /* ============================================================
+   ÉTAT DE JEU
+============================================================ */
+        const Game = {
+          mode: null,
+          difficulty: null,
+          mise: 2,
+          startStock: 10,
+          players: [],
+          orderList: [],
+          orderIdx: 0,
+          pot: [],
+          simMarbles: [],
+          phase: "idle",
+          roundNum: 1,
+          charMeshes: {},
+          activeThrowerId: null,
+          paused: false,
+          tournament: null,
+          lastConfig: null,
+          _lance: null,
+          _throwPlayer: null,
+          _allSim: null,
+          _resolving: false,
+          _orderingMarble: null,
+          _orderingStepFn: null,
+          orderingMarbles: [],
+          orderingTurn: 0,
+          orderQueue: [],
+          roundGains: {},
+          sessionGains: {},
+          _throwLocked: false,
+        };
+
+        function lineZ(line) {
+          if (line === "L1") return CFG.l1Dist;
+          if (line === "L2") return -CFG.l2Dist;
+          return -(CFG.l2Dist + CFG.l3Extra);
+        }
+        function lineDistToSquare(line) {
+          if (line === "L3") return CFG.l2Dist + CFG.l3Extra;
+          if (line === "L1") return CFG.l1Dist;
+          return CFG.l2Dist;
+        }
+        function randomColorForOwner(idx) {
+          const p = [
+            "#2E86AB",
+            "#E67E22",
+            "#8E44AD",
+            "#1ABC9C",
+            "#C23A2E",
+            "#F2B705",
+          ];
+          return p[idx % p.length];
+        }
+
+        function buildPlayersForMode(cfg) {
+          const players = [];
+          if (cfg.mode === "solo") {
+            players.push(makePlayerFromProfile(0));
+            players.push(
+              makeAIPlayer(
+                1,
+                cfg.difficulty,
+                "IA — " + CFG.diffLabel[cfg.difficulty],
+              ),
+            );
+          } else if (cfg.mode === "local") {
+            for (let i = 0; i < cfg.playerCount; i++) {
+              if (i === 0) players.push(makePlayerFromProfile(0));
+              else
+                players.push(
+                  makeHumanPlayer(i, cfg.names[i] || "Joueur " + (i + 1), i),
+                );
+            }
+          } else if (cfg.mode === "tournament") {
+            players.push(makePlayerFromProfile(0));
+            players.push(
+              makeAIPlayer(1, cfg.tDifficulty, "IA — " + cfg.tOpponentName),
+            );
+          }
+          return players;
+        }
+
+        /* Logique de ligne exacte
+   - hasUsedL3 : false au départ, true après le 1er lancer depuis L3
+   - currentLine : ligne actuelle pour jouer
+   - nextLine : prochaine ligne après ce lancer (calculée AVANT le lancer)
+   L'alternance L1↔L2 continue TOUJOURS, même sur échec ou AFLUII.
+   Seul L3 est spécial : utilisé exactement une fois par manche. */
+        function makePlayerBase() {
+          return {
+            hasUsedL3: false,
+            currentLine: "L3",
+            nextLine: "L1",
+            orderingZ: null,
+            orderingCrossedAt: null,
+            orderingExact: false,
+          };
+        }
+        function makePlayerFromProfile(idx) {
+          return Object.assign(makePlayerBase(), {
+            id: "me",
+            name: PROFILE.name || "Joueur",
+            isAI: false,
+            idx,
+            charType: PROFILE.charType,
+            colors: PROFILE.colors,
+            pattern: PROFILE.pattern,
+            stock: Game.startStock,
+            color: randomColorForOwner(idx),
+            isMe: true,
+          });
+        }
+        function makeAIPlayer(idx, difficulty, name) {
+          const ct = CFG.charTypes[(idx * 2) % CFG.charTypes.length].id;
+          return Object.assign(makePlayerBase(), {
+            id: "ai" + idx,
+            name,
+            isAI: true,
+            idx,
+            difficulty,
+            charType: ct,
+            colors: {
+              primary: CFG.colorsPrimary[(idx + 3) % CFG.colorsPrimary.length],
+              secondary:
+                CFG.colorsSecondary[(idx + 1) % CFG.colorsSecondary.length],
+            },
+            pattern: "solid",
+            stock: Game.startStock,
+            color: randomColorForOwner(idx),
+          });
+        }
+        function makeHumanPlayer(idx, name, ctIdx) {
+          const ct = CFG.charTypes[ctIdx % CFG.charTypes.length].id;
+          return Object.assign(makePlayerBase(), {
+            id: "p" + idx,
+            name,
+            isAI: false,
+            idx,
+            charType: ct,
+            colors: {
+              primary: CFG.colorsPrimary[(idx + 1) % CFG.colorsPrimary.length],
+              secondary:
+                CFG.colorsSecondary[(idx + 2) % CFG.colorsSecondary.length],
+            },
+            pattern: "solid",
+            stock: Game.startStock,
+            color: randomColorForOwner(idx),
+          });
+        }
+
+        function resetPlayerLineState(p) {
+          p.hasUsedL3 = false;
+          p.currentLine = "L3";
+          p.nextLine = "L1";
+        }
+
+        /* Calculer nextLine avant chaque lancer
+   Cette fonction est appelée AVANT le lancer pour préparer la ligne suivante.
+   Après tout lancer (réussi, raté, AFLUII), la ligne avance toujours. */
+        function computeNextLine(player) {
+          if (!player.hasUsedL3) {
+            // Depuis L3 → prochain sera L1
+            return "L1";
+          } else {
+            // Alternance stricte L1↔L2
+            return player.currentLine === "L1" ? "L2" : "L1";
+          }
+        }
+
+        /* Avancer la ligne APRÈS tout type de lancer
+   Appelé après réussite, échec ET afluii */
+        function advanceLine(player) {
+          const next = player.nextLine;
+          if (!player.hasUsedL3) {
+            player.hasUsedL3 = true;
+          }
+          player.currentLine = next;
+          player.nextLine = computeNextLine(player);
+        }
+
+        /* Personnages */
+        function clearCharacters() {
+          for (const id in Game.charMeshes) {
+            if (Game.charMeshes[id] && Game.charMeshes[id].parent)
+              charactersGroup.remove(Game.charMeshes[id]);
+          }
+          Game.charMeshes = {};
+        }
+
+        function ensureCharacterMesh(player) {
+          if (Game.charMeshes[player.id]) return Game.charMeshes[player.id];
+          const mesh = createCharacter({
+            charType: player.charType,
+            colors: player.colors,
+            pattern: player.pattern,
+          });
+          charactersGroup.add(mesh);
+          Game.charMeshes[player.id] = mesh;
+          mesh.userData.animState = "idle";
+          mesh.userData.animT = Math.random() * 10;
+          mesh.userData.isActive = false;
+          return mesh;
+        }
+
+        function placeActivePlayerAtLine(player, instant) {
+          const mesh = ensureCharacterMesh(player);
+          const z = lineZ(player.currentLine);
+          const angle = Math.atan2(0, 0 - z);
+          if (instant) {
+            mesh.position.set(0, 0, z);
+            mesh.rotation.y = angle;
+          }
+          mesh.userData.targetPos = new THREE.Vector3(0, 0, z);
+          mesh.userData.targetRotY = angle;
+          mesh.userData.isActive = true;
+          mesh.userData.animState = "walk";
+        }
+
+        function placeWaitingPlayers() {
+          Game.players.forEach((p, i) => {
+            if (p.id === Game.activeThrowerId) return;
+            const mesh = ensureCharacterMesh(p);
+            const zone = CFG.waitZones[i % CFG.waitZones.length];
+            const angle = Math.atan2(-zone.x, -zone.z);
+            mesh.userData.targetPos = new THREE.Vector3(zone.x, 0, zone.z);
+            mesh.userData.targetRotY = angle;
+            mesh.userData.isActive = false;
+            mesh.userData.animState = "watch";
+          });
+        }
+
+        /* ============================================================
+   PHASE DE DÉTERMINATION D'ORDRE
+============================================================ */
+        function startOrderingPhase() {
+          Game.phase = "ordering";
+          clearMarblesSim(false);
+          Game.orderingMarbles = [];
+          Game.players.forEach((p) => {
+            p.orderingZ = null;
+            p.orderingCrossedAt = null;
+            p.orderingExact = false;
+          });
+          Game.orderQueue = Game.players.slice();
+          Game.orderingTurn = 0;
+          setHudVisible(true);
+          updateHudTop();
+          showTurnBanner("Détermination de l'ordre — chacun lance vers L3 !");
+          CamCtrl.userOrbitEnabled = false;
+          CamCtrl.setOrbit(new THREE.Vector3(0, 0.6, 0), 18, 0.15, 1.0);
+          proceedOrderingTurn();
+        }
+
+        function proceedOrderingTurn() {
+          if (Game.orderingTurn >= Game.orderQueue.length) {
+            resolveOrderingResults();
+            return;
+          }
+          const player = Game.orderQueue[Game.orderingTurn];
+          player.currentLine = "L1";
+          Game.activeThrowerId = player.id;
+          placeActivePlayerAtLine(player, true);
+          placeWaitingPlayers();
+          updateHudTop();
+          showTurnBanner(
+            (player.isMe ? "À toi" : player.name) + " — Lance vers L3",
+          );
+          focusAimCamera(player);
+          if (player.isAI) {
+            setShootOverlayVisible(false);
+            setTimeout(() => {
+              const { power, angle } = aiPickThrow(
+                player,
+                lineDistToSquare("L3"),
+                player.difficulty,
+                true,
+              );
+              executeOrderingThrow(player, power, angle);
+            }, 700);
+          } else {
+            setShootOverlayVisible(true, player, "ordering");
+            setPlayerAimPose(player);
+          }
+        }
+
+        function resolveOrderingResults() {
+          const l3z = -(CFG.l2Dist + CFG.l3Extra);
+          Game.orderingMarbles.forEach((m) => {
+            if (m && m.mesh && m.mesh.parent) removeMarble(m);
+          });
+          Game.orderingMarbles = [];
+          const results = Game.orderQueue.map((p) => ({
+            player: p,
+            z: p.orderingZ ?? 0,
+            crossedAt: p.orderingCrossedAt,
+            exact: p.orderingExact,
+          }));
+          const exactGroup = results
+            .filter((r) => r.exact)
+            .sort((a, b) => (a.crossedAt || 0) - (b.crossedAt || 0));
+          const normalGroup = results
+            .filter((r) => !r.exact && r.z > l3z)
+            .sort((a, b) => a.z - b.z);
+          const overshootGroup = results
+            .filter((r) => !r.exact && r.z <= l3z)
+            .sort(
+              (a, b) => (a.crossedAt || Infinity) - (b.crossedAt || Infinity),
+            );
+          const finalOrder = [
+            ...exactGroup,
+            ...normalGroup,
+            ...overshootGroup,
+          ].map((r) => r.player);
+          Game.orderList = finalOrder;
+          Game.orderIdx = 0;
+          toast("Ordre : " + finalOrder.map((p) => p.name).join(" → "));
+          setTimeout(() => startTurnsPhase(), 1400);
+        }
+
+        /* ============================================================
+   PHASE DE JEU — LOGIQUE CORRIGÉE
+============================================================ */
+        function startTurnsPhase() {
+          Game.phase = "turns";
+          Game.pot = [];
+          Game.roundGains = {};
+          Game.sessionGains = {};
+          // réinitialiser état de ligne pour tous les joueurs
+          Game.players.forEach((p) => {
+            Game.roundGains[p.id] = 0;
+            Game.sessionGains[p.id] = 0;
+            resetPlayerLineState(p);
+          });
+          // Pré-calculer nextLine
+          Game.players.forEach((p) => {
+            p.nextLine = computeNextLine(p);
+          });
+          spawnPotMarbles(Game.mise * Game.players.length);
+          Game.players.forEach((p, i) => {
+            const zone = CFG.waitZones[i % CFG.waitZones.length];
+            const mesh = ensureCharacterMesh(p);
+            mesh.position.set(zone.x, 0, zone.z);
+            mesh.userData.targetPos = new THREE.Vector3(zone.x, 0, zone.z);
+          });
+          updateHudTop();
+          updatePotInfo();
+          Game.orderIdx = 0;
+          beginPlayerThrowSequence(Game.orderList[0]);
+        }
+
+        function spawnPotMarbles(n) {
+          clearMarblesSim(true);
+          for (let i = 0; i < n; i++) {
+            const ang = (i / n) * Math.PI * 2,
+              r2 = randRange(0, CFG.squareHalf * 0.7);
+            const pos = new THREE.Vector3(
+              Math.cos(ang) * r2,
+              CFG.marbleRadius,
+              Math.sin(ang) * r2,
+            );
+            const m = createMarble(pos, "#D7B23A", false, null);
+            m.pos.copy(pos);
+            m.settled = true;
+            Game.pot.push(m);
+          }
+        }
+
+        function clearMarblesSim(potOnly) {
+          Game.pot.forEach((m) => removeMarble(m));
+          Game.pot = [];
+          if (!potOnly) {
+            Game.simMarbles.forEach((m) => removeMarble(m));
+            Game.simMarbles = [];
+            if (Game._lance) {
+              removeMarble(Game._lance);
+              Game._lance = null;
+            }
+          }
+          Game._resolving = false;
+          Game._throwLocked = false;
+          Game._lance = null;
+          Game._throwPlayer = null;
+          Game._allSim = null;
+        }
+
+        function beginPlayerThrowSequence(player) {
+          if (!player) {
+            nextTurn();
+            return;
+          }
+          Game.activeThrowerId = player.id;
+          updateHudTop();
+          const lineName = player.currentLine;
+          showTurnBanner(
+            (player.isMe ? "À toi de jouer" : player.name + " joue") +
+              " — depuis " +
+              lineName,
+          );
+          placeActivePlayerAtLine(player, false);
+          placeWaitingPlayers();
+          focusAimCamera(player);
+          if (Game.mode === "local" && !player.isAI) {
+            showPassModal(player, () => startPlayerAim(player));
+          } else {
+            setTimeout(() => startPlayerAim(player), 300);
+          }
+        }
+
+        function startPlayerAim(player) {
+          if (player.isAI) {
+            setShootOverlayVisible(false);
+            const dist = lineDistToSquare(player.currentLine);
+            setTimeout(() => {
+              // IA : choisit une cible (bille la plus proche d'un bord) et teste
+              // rapidement quelques angles/puissances en simulation invisible.
+              const { power, angle } = aiPickThrowImproved(player, dist);
+              executeThrowAtSquare(player, power, angle);
+            }, 600);
+          } else {
+            setShootOverlayVisible(true, player, "square");
+            setPlayerAimPose(player);
+          }
+        }
+
+        function setPlayerAimPose(player) {
+          const mesh = Game.charMeshes[player.id];
+          if (mesh) mesh.userData.animState = "aim";
+        }
+
+        /* Tour suivant — la ligne avance TOUJOURS quel que soit le résultat */
+        function endPlayerTurn(player, success) {
+          advanceLine(player);
+          setShootOverlayVisible(false);
+          setCamToOrbit();
+          if (!success) {
+            triggerFailAnim(player);
+          }
+          if (checkPotEmpty()) return;
+          nextTurn();
+        }
+
+        function nextTurn() {
+          Game.orderIdx = (Game.orderIdx + 1) % Game.orderList.length;
+          const nextPlayer = Game.orderList[Game.orderIdx];
+          setTimeout(() => beginPlayerThrowSequence(nextPlayer), 600);
+        }
+
+        /* ============================================================
+   CALCUL DU TIR
+============================================================ */
+        function computeLaunchVelocity(power, angleDeg, dir) {
+          const speed = lerp(CFG.speedMin, CFG.speedMax, clamp(power, 0, 1));
+          const elev = degToRad(CFG.elevationDeg);
+          const baseAngle = Math.atan2(dir.x, dir.z);
+          const finalAngle = baseAngle + degToRad(angleDeg);
+          const horiz = speed * Math.cos(elev);
+          return new THREE.Vector3(
+            Math.sin(finalAngle) * horiz,
+            speed * Math.sin(elev),
+            Math.cos(finalAngle) * horiz,
+          );
+        }
+
+        function executeOrderingThrow(player, power, angleDeg) {
+          setShootOverlayVisible(false);
+          const mesh = ensureCharacterMesh(player);
+          playThrowAnimation(mesh, () => {
+            const startPos = mesh.position.clone();
+            startPos.y = 0.55;
+            const dir = new THREE.Vector3(0, 0, 0).sub(startPos);
+            dir.y = 0;
+            if (dir.lengthSq() < 0.0001) dir.set(0, 0, -1);
+            else dir.normalize();
+            const m = createMarble(startPos, player.color, true, player.id);
+            m.vel.copy(computeLaunchVelocity(power, angleDeg, dir));
+            m.settled = false;
+            m.pos.copy(startPos);
+            AudioFX.whoosh();
+            Game.orderingMarbles.push(m);
+            Game._orderingMarble = m;
+            CamCtrl.followObj = m;
+            setCamFlight();
+            const l3z = -(CFG.l2Dist + CFG.l3Extra);
+            let crossedAt = null,
+              t = 0;
+            Game._orderingStepFn = () => {
+              t += 1 / 60;
+              if (crossedAt === null && m.pos.z <= l3z) crossedAt = t;
+              if (m.settled) {
+                player.orderingZ = m.pos.z;
+                player.orderingCrossedAt = crossedAt;
+                player.orderingExact = Math.abs(m.pos.z - l3z) <= 0.22;
+                Game._orderingMarble = null;
+                Game._orderingStepFn = null;
+                setTimeout(() => {
+                  setCamToOrbit();
+                  CamCtrl.followObj = null;
+                  Game.orderingTurn++;
+                  proceedOrderingTurn();
+                }, 600);
+              }
+            };
+          });
+        }
+
+        function executeThrowAtSquare(player, power, angleDeg) {
+          if (Game._throwLocked) return;
+          Game._throwLocked = true;
+          setShootOverlayVisible(false);
+          const mesh = ensureCharacterMesh(player);
+          playThrowAnimation(mesh, () => {
+            const startPos = mesh.position.clone();
+            startPos.y = 0.55;
+            const dir = new THREE.Vector3(0, 0, 0).sub(startPos);
+            dir.y = 0;
+            if (dir.lengthSq() < 0.0001) dir.set(0, 0, -1);
+            else dir.normalize();
+            const lance = createMarble(startPos, player.color, true, player.id);
+            lance.vel.copy(computeLaunchVelocity(power, angleDeg, dir));
+            lance.settled = false;
+            lance.pos.copy(startPos);
+            AudioFX.whoosh();
+            CamCtrl.followObj = lance;
+            setCamFlight();
+            const sim = [...Game.pot, lance];
+            Game.simMarbles = sim;
+            Game._lance = lance;
+            Game._throwPlayer = player;
+            Game._allSim = sim;
+            Game._resolving = true;
+          });
+        }
+
+        /* ============================================================
+   RÉSOLUTION DU TIR — LOGIQUE CORRIGÉE
+   AFLUII, TITII, succès, échec avec correction de la ligne
+============================================================ */
+        function resolveSquareThrow() {
+          if (!Game._resolving || !Game._lance || !Game._throwPlayer) return;
+          Game._resolving = false;
+          Game._throwLocked = false;
+          const lance = Game._lance,
+            player = Game._throwPlayer;
+          const half = CFG.squareHalf;
+
+          // Classifier les billes du pot
+          const exitedPot = [];
+          const stillInPot = [];
+          for (const m of Game.pot) {
+            if (m === lance) continue;
+            if (isMarbleOutOfSquare(m)) exitedPot.push(m);
+            else stillInPot.push(m);
+          }
+
+          // Position de la bille de lancer
+          const lanceAx = Math.abs(lance.pos.x),
+            lanceAz = Math.abs(lance.pos.z);
+          const lanceInside = lanceAx <= half && lanceAz <= half;
+          // AFLUII : bille sur le bord du carré (dans la bande)
+          const lanceOnEdge =
+            !lanceInside &&
+            lanceAx <= half + CFG.afluiiBand &&
+            lanceAz <= half + CFG.afluiiBand;
+
+          // Nettoyage
+          Game.pot = stillInPot;
+          Game.simMarbles = [];
+          Game._lance = null;
+          Game._throwPlayer = null;
+          Game._allSim = null;
+          setCamToOrbit();
+          CamCtrl.followObj = null;
+          CamCtrl.setOrbit(
+            new THREE.Vector3(0, 0.5, 0),
+            8,
+            CamCtrl.sph.theta,
+            0.9,
+          );
+
+          // --- CAS 1 : AUCUNE BILLE SORTIE → ÉCHEC ---
+          if (exitedPot.length === 0 && !lanceInside) {
+            removeMarble(lance);
+            AudioFX.fail();
+            showEventBanner(
+              "Raté !",
+              "Aucune bille sortie — tour terminé",
+              "#5FA8D3",
+            );
+            setTimeout(() => endPlayerTurn(player, false), 1100);
+            return;
+          }
+
+          // --- CAS 2 : AFLUII ---
+          // Billes sorties MAIS bille sur le bord du carré
+          if (lanceOnEdge && exitedPot.length > 0) {
+            // Remettre toutes les billes sorties dans le carré
+            exitedPot.forEach((m) => {
+              m.settled = true;
+              const ang = Math.random() * Math.PI * 2,
+                rr = randRange(0, half * 0.65);
+              m.pos.set(
+                Math.cos(ang) * rr,
+                CFG.marbleRadius,
+                Math.sin(ang) * rr,
+              );
+              m.vel.set(0, 0, 0);
+              m.mesh.position.copy(m.pos);
+              Game.pot.push(m);
+            });
+            removeMarble(lance);
+            AudioFX.afluii();
+            showEventBanner(
+              "AFLUII !",
+              "Bille sur le bord — gains annulés !",
+              "#C23A2E",
+            );
+            spawnDust(new THREE.Vector3(0, 0.05, 0), 24);
+            document.getElementById("scene").classList.add("cam-shake");
+            setTimeout(
+              () =>
+                document.getElementById("scene").classList.remove("cam-shake"),
+              500,
+            );
+            updatePotInfo();
+            setTimeout(() => endPlayerTurn(player, false), 1900);
+            return;
+          }
+
+          // --- CAS 3 : TITII ---
+          // Bille de lancer reste dans le carré → rafle tout
+          if (lanceInside) {
+            const gainsManche = Game.sessionGains[player.id] || 0;
+            const totalGain =
+              gainsManche + exitedPot.length + stillInPot.length;
+            exitedPot.forEach((m) => removeMarble(m));
+            stillInPot.forEach((m) => removeMarble(m));
+            Game.pot = [];
+            removeMarble(lance);
+            player.stock += totalGain;
+            Game.roundGains[player.id] =
+              (Game.roundGains[player.id] || 0) + totalGain;
+            AudioFX.titii();
+            showEventBanner(
+              "TITII !",
+              player.name + " rafle tout : +" + totalGain + " billes !",
+              "#F2B705",
+            );
+            spawnDust(new THREE.Vector3(0, 0.05, 0), 32);
+            spawnTitiiParticles();
+            updatePotInfo();
+            updateHudTop();
+            triggerCelebrateAnim(player);
+            advanceLine(player);
+            setTimeout(() => endRound(), 2200);
+            return;
+          }
+
+          // --- CAS 4 : SUCCÈS NORMAL ---
+          exitedPot.forEach((m) => removeMarble(m));
+          removeMarble(lance);
+          player.stock += exitedPot.length;
+          Game.roundGains[player.id] =
+            (Game.roundGains[player.id] || 0) + exitedPot.length;
+          Game.sessionGains[player.id] =
+            (Game.sessionGains[player.id] || 0) + exitedPot.length;
+          AudioFX.success();
+          spawnDust(new THREE.Vector3(0, 0.05, 0), 8 + exitedPot.length * 2);
+          toast(
+            (player.isMe ? "Réussite !" : player.name + " réussit !") +
+              " (+" +
+              exitedPot.length +
+              ")",
+          );
+          updatePotInfo();
+          updateHudTop();
+          triggerCelebrateAnim(player);
+          if (checkPotEmpty()) return;
+          advanceLine(player);
+          setTimeout(() => beginPlayerThrowSequence(player), 950);
+        }
+
+        function checkPotEmpty() {
+          if (Game.pot.length === 0) {
+            endRound();
+            return true;
+          }
+          return false;
+        }
+
+        /* ============================================================
+   FIN DE MANCHE ET DE PARTIE
+============================================================ */
+        function endRound() {
+          Game.phase = "roundEnd";
+          setCamToOrbit();
+          setShootOverlayVisible(false);
+          const body = document.getElementById("roundEndBody");
+          body.innerHTML = "";
+          Game.players.forEach((p) => {
+            const g = Game.roundGains[p.id] || 0;
+            const row = document.createElement("div");
+            row.style.cssText =
+              "display:flex;justify-content:space-between;font-size:13px;padding:4px 0;";
+            row.innerHTML = `<span>${p.name}</span><span style="font-weight:800;color:${g > 0 ? "#F2B705" : "#cccccc"}">${g > 0 ? "+" : ""}${g} billes · stock: ${p.stock}</span>`;
+            body.appendChild(row);
+          });
+          document.getElementById("roundEndTitle").textContent =
+            "Manche " + Game.roundNum + " terminée";
+          const eliminated = Game.players.filter((p) => p.stock < Game.mise);
+          const remaining = Game.players.filter((p) => p.stock >= Game.mise);
+          const btn = document.getElementById("roundEndBtn");
+          if (
+            remaining.length <= 1 ||
+            (Game.players.length === 2 && eliminated.length > 0)
+          ) {
+            btn.textContent = "Voir les résultats ▶";
+            btn.onclick = () => {
+              closeModal("roundEndModal");
+              endMatch(remaining[0] || null);
+            };
+          } else {
+            btn.textContent = "Manche suivante ▶";
+            btn.onclick = () => {
+              closeModal("roundEndModal");
+              Game.players = Game.players.filter((p) => p.stock >= Game.mise);
+              Game.roundNum++;
+              startOrderingPhase();
+            };
+          }
+          openModal("roundEndModal");
+        }
+
+        async function endMatch(winner) {
+          Game.phase = "matchEnd";
+          const me = Game.players.find((p) => p.isMe) || { stock: 0 };
+          const meWon = !!(winner && winner.isMe);
+          document.getElementById("matchEndTitle").textContent = winner
+            ? winner.isMe
+              ? "🏆 Tu as gagné la partie !"
+              : winner.name + " remporte la partie"
+            : "Partie terminée";
+          const netGain = me.stock - Game.startStock;
+          document.getElementById("matchEndBody").innerHTML =
+            `<div class="stat-box"><div class="v">${me.stock}</div><div class="l">Tes billes</div></div><div class="stat-box"><div class="v">${netGain >= 0 ? "+" : ""}${netGain}</div><div class="l">Variation</div></div>`;
+          PROFILE.stats.gamesPlayed++;
+          if (meWon) {
+            PROFILE.stats.wins++;
+            PROFILE.stats.currentStreak++;
+            PROFILE.stats.bestStreak = Math.max(
+              PROFILE.stats.bestStreak,
+              PROFILE.stats.currentStreak,
+            );
+          } else {
+            PROFILE.stats.losses++;
+            PROFILE.stats.currentStreak = 0;
+          }
+          PROFILE.stats.marblesWon += Math.max(0, netGain);
+          await saveProfile();
+          await pushHistory({
+            date: Date.now(),
+            mode: Game.mode,
+            result: meWon ? "win" : "loss",
+            net: netGain,
+            opponent: (Game.players.find((p) => !p.isMe) || {}).name || "—",
+          });
+          await pushLeaderboard();
+          const againBtn = document.getElementById("matchEndAgainBtn");
+          if (Game.mode === "tournament" && meWon && Game.tournament) {
+            againBtn.textContent = "Match suivant ▶";
+            againBtn.onclick = () => {
+              closeModal("matchEndModal");
+              advanceTournament();
+            };
+          } else if (Game.mode === "tournament" && !meWon) {
+            againBtn.textContent = "Quitter le tournoi";
+            againBtn.onclick = () => {
+              closeModal("matchEndModal");
+              endTournament(false);
+            };
+          } else {
+            againBtn.textContent = "Rejouer ▶";
+            againBtn.onclick = () => {
+              closeModal("matchEndModal");
+              startMatch(Game.lastConfig);
+            };
+          }
+          openModal("matchEndModal");
+        }
+
+        /* ============================================================
+   TOURNOI
+============================================================ */
+        function startTournament() {
+          const opponents = [
+            { name: "Petit Kofi", difficulty: "debutant" },
+            { name: "Amina la rapide", difficulty: "intermediaire" },
+            { name: "Maître Sano", difficulty: "expert" },
+            { name: "La Légende Touré", difficulty: "legendaire" },
+          ];
+          Game.tournament = { opponents, idx: 0 };
+          advanceTournament();
+        }
+        function advanceTournament() {
+          const t = Game.tournament;
+          if (t.idx >= t.opponents.length) {
+            endTournament(true);
+            return;
+          }
+          const opp = t.opponents[t.idx];
+          t.idx++;
+          startMatch({
+            mode: "tournament",
+            tDifficulty: opp.difficulty,
+            tOpponentName: opp.name,
+            mise: Game.lastConfig.mise,
+            startStock: Game.lastConfig.startStock,
+          });
+        }
+        async function endTournament(won) {
+          Game.tournament = null;
+          if (won) {
+            PROFILE.stats.gamesPlayed++;
+            PROFILE.stats.wins++;
+            PROFILE.stats.currentStreak++;
+            PROFILE.stats.bestStreak = Math.max(
+              PROFILE.stats.bestStreak,
+              PROFILE.stats.currentStreak,
+            );
+            await saveProfile();
+            await pushHistory({
+              date: Date.now(),
+              mode: "tournament",
+              result: "win",
+              net: 0,
+              opponent: "Tournoi complet",
+            });
+            await pushLeaderboard();
+          }
+          goTo("menu");
+          setTimeout(
+            () => toast(won ? "🏆 Tournoi remporté !" : "Tournoi terminé."),
+            200,
+          );
+        }
+
+        /* ============================================================
+   IA — CORRECTION 4 (version allégée mais réelle)
+   Au lieu d'angles/puissances quasi aléatoires, l'IA :
+   1) repère la bille du pot la plus proche d'un bord (cible facile)
+   2) calcule l'angle géométrique exact vers cette cible
+   3) lance quelques essais rapides en simulation physique invisible
+      (même moteur que le jeu réel) pour choisir le meilleur couple
+      (angle, puissance) parmi un petit échantillon
+   4) le niveau de difficulté pondère le bruit ajouté et la taille
+      de l'échantillon testé
+============================================================ */
+        function computePowerForDistance(dist) {
+          const elev = degToRad(CFG.elevationDeg);
+          const s = Math.sin(2 * elev);
+          const v0 = Math.sqrt(
+            (Math.max(dist, 0.5) * CFG.gravity) / Math.max(s, 0.01),
+          );
+          return clamp(
+            (v0 - CFG.speedMin) / (CFG.speedMax - CFG.speedMin),
+            0.05,
+            1,
+          );
+        }
+
+        function aiPickThrow(player, targetDist, difficulty, isOrdering) {
+          const skill = CFG.diffSkill[difficulty] || 0.6;
+          const noise = 1 - skill;
+          const idealPower = computePowerForDistance(
+            targetDist * (isOrdering ? randRange(0.88, 1.05) : 1),
+          );
+          const power = clamp(
+            idealPower + (Math.random() * 2 - 1) * noise * 0.4,
+            0.04,
+            0.98,
+          );
+          const angle = clamp(
+            (Math.random() * 2 - 1) * 16 * (0.15 + noise * 1.2),
+            -18,
+            18,
+          );
+          return { power, angle };
+        }
+
+        /* Mini-simulation invisible : réutilise le vrai moteur physique (stepPhysics)
+   sur une copie légère des billes du pot + une bille de lancer virtuelle,
+   sans toucher aux meshes Three.js ni au son, pour évaluer un coup avant
+   de le jouer réellement. */
+        function makeFakeSimMesh() {
+          return { position: { copy() {} }, rotation: { x: 0, y: 0, z: 0 } };
+        }
+        function cloneMarbleForSim(m) {
+          return {
+            pos: new THREE.Vector3(m.pos.x, m.pos.y, m.pos.z),
+            vel: new THREE.Vector3(0, 0, 0),
+            settled: true,
+            mesh: makeFakeSimMesh(),
+            spinX: 0,
+            spinZ: 0,
+            restTimer: 0,
+            touchedTimer: 0,
+            isLance: false,
+            srcRef: m,
+          };
+        }
+        function simulateThrowOutcome(
+          startWorld,
+          vel,
+          potSnapshot,
+          maxSeconds,
+        ) {
+          const simMarbles = potSnapshot.map(cloneMarbleForSim);
+          const lanceSim = {
+            pos: startWorld.clone(),
+            vel: vel.clone(),
+            settled: false,
+            mesh: makeFakeSimMesh(),
+            spinX: 0,
+            spinZ: 0,
+            restTimer: 0,
+            touchedTimer: 0,
+            isLance: true,
+          };
+          simMarbles.forEach((m) => {
+            m.settled = true;
+          });
+          lanceSim.settled = false;
+          const all = [...simMarbles, lanceSim];
+          const dt = 1 / 60;
+          let t = 0;
+          while (t < maxSeconds && !allSettled(all)) {
+            stepPhysics(all, dt);
+            t += dt;
+          }
+          let exited = 0;
+          const exitedRefs = [];
+          for (const m of simMarbles) {
+            if (isMarbleOutOfSquare(m)) {
+              exited++;
+              exitedRefs.push(m.srcRef);
+            }
+          }
+          const half = CFG.squareHalf;
+          const lanceInside =
+            Math.abs(lanceSim.pos.x) <= half &&
+            Math.abs(lanceSim.pos.z) <= half;
+          const lanceOnEdge =
+            !lanceInside &&
+            Math.abs(lanceSim.pos.x) <= half + CFG.afluiiBand &&
+            Math.abs(lanceSim.pos.z) <= half + CFG.afluiiBand;
+          return { exited, exitedRefs, lanceInside, lanceOnEdge };
+        }
+
+        function aiPickThrowImproved(player, dist) {
+          const difficulty = player.difficulty || "intermediaire";
+          const skill = CFG.diffSkill[difficulty] || 0.6;
+          const noise = 1 - skill;
+
+          // Étape 1 : repérer la bille du pot la plus proche d'un bord (cible facile à sortir)
+          let bestTarget = null;
+          let bestEdgeDist = Infinity;
+          for (const m of Game.pot) {
+            const edgeX = CFG.squareHalf - Math.abs(m.pos.x);
+            const edgeZ = CFG.squareHalf - Math.abs(m.pos.z);
+            const edgeDist = Math.min(edgeX, edgeZ);
+            if (edgeDist < bestEdgeDist) {
+              bestEdgeDist = edgeDist;
+              bestTarget = m;
+            }
+          }
+
+          // Étape 2 : angle géométrique exact vers la cible (les joueurs experts visent juste)
+          let lateralOffset = 0;
+          if (bestTarget) {
+            const playerZ = lineZ(player.currentLine);
+            const dx = bestTarget.pos.x - 0;
+            const targetAngle = Math.atan2(dx, Math.abs(playerZ));
+            lateralOffset = targetAngle * (180 / Math.PI);
+          }
+
+          // Chercher TITII : si beaucoup de billes proches et bonne précision
+          const seekTitii =
+            skill > 0.75 && Game.pot.length > 4 && Math.random() < 0.22 * skill;
+
+          const idealPower = computePowerForDistance(dist);
+          const startWorld = getPlayerLaunchPoint(player);
+          const dirBase = new THREE.Vector3(0, 0, 0).sub(startWorld);
+          dirBase.y = 0;
+          if (dirBase.lengthSq() < 0.0001) dirBase.set(0, 0, -1);
+          else dirBase.normalize();
+
+          // Étape 3 : tester un petit échantillon de coups en simulation invisible.
+          // Le nombre d'essais et la dispersion testée dépendent du niveau de l'IA :
+          // un débutant teste peu de coups bruts, un expert affine son tir.
+          const sampleCount = clamp(Math.round(2 + skill * 4), 2, 6);
+          const powerSpread = lerp(0.45, 0.12, skill);
+          const angleSpread = lerp(20, 5, skill);
+          const potSnapshot = Game.pot;
+
+          let best = null;
+          for (let i = 0; i < sampleCount; i++) {
+            let testPower, testAngle;
+            if (seekTitii && i === 0) {
+              testPower = clamp(idealPower * 0.78, 0.15, 0.85);
+              testAngle = clamp(lateralOffset, -20, 20);
+            } else {
+              testPower = clamp(
+                idealPower +
+                  (Math.random() * 2 - 1) * powerSpread * (0.4 + noise),
+                0.06,
+                0.98,
+              );
+              testAngle = clamp(
+                lateralOffset + (Math.random() * 2 - 1) * angleSpread,
+                -22,
+                22,
+              );
+            }
+            const vel = computeLaunchVelocity(testPower, testAngle, dirBase);
+            const outcome = simulateThrowOutcome(
+              startWorld,
+              vel,
+              potSnapshot,
+              2.2,
+            );
+            const risqueAFLUII = outcome.lanceOnEdge ? 70 : 0;
+            const risqueEchec =
+              outcome.exited === 0 && !outcome.lanceInside ? 15 : 0;
+            let score = outcome.exited * 100 - risqueAFLUII - risqueEchec;
+            if (outcome.lanceInside) {
+              if (seekTitii) score += 60;
+              else score += 4;
+            }
+            if (!best || score > best.score)
+              best = { score, power: testPower, angle: testAngle };
+          }
+
+          const finalPower = clamp(
+            best.power + (Math.random() * 2 - 1) * noise * 0.08,
+            0.05,
+            0.98,
+          );
+          const finalAngle = clamp(
+            best.angle + (Math.random() * 2 - 1) * noise * 4,
+            -22,
+            22,
+          );
+          return { power: finalPower, angle: finalAngle };
+        }
+
+        /* ============================================================
+   ANIMATIONS PERSONNAGES
+============================================================ */
+        function playThrowAnimation(mesh, onRelease) {
+          mesh.userData.animState = "windup";
+          mesh.userData.animT = 0;
+          const windDur = 0.45,
+            relDur = 0.32;
+          let released = false;
+          const startTime = performance.now();
+          function step() {
+            const elapsed = (performance.now() - startTime) / 1000;
+            if (elapsed < windDur) {
+              poseWindup(mesh, elapsed / windDur);
+              requestAnimationFrame(step);
+            } else if (elapsed < windDur + relDur) {
+              const p = (elapsed - windDur) / relDur;
+              poseRelease(mesh, p);
+              if (!released && p >= 0.25) {
+                released = true;
+                if (onRelease) onRelease();
+              }
+              requestAnimationFrame(step);
+            } else {
+              mesh.userData.animState = "idle";
+              mesh.userData.animT = 0;
+            }
+          }
+          requestAnimationFrame(step);
+        }
+        function triggerCelebrateAnim(player) {
+          const mesh = Game.charMeshes[player.id];
+          if (!mesh) return;
+          mesh.userData.animState = "celebrate";
+          mesh.userData.animT = 0;
+          setTimeout(() => {
+            if (mesh.userData.animState === "celebrate")
+              mesh.userData.animState = "idle";
+          }, 1800);
+        }
+        function triggerFailAnim(player) {
+          const mesh = Game.charMeshes[player.id];
+          if (!mesh) return;
+          mesh.userData.animState = "fail";
+          mesh.userData.animT = 0;
+          setTimeout(() => {
+            if (mesh.userData.animState === "fail")
+              mesh.userData.animState = "idle";
+          }, 1200);
+        }
+
+        /* ============================================================
+   SYSTÈME DE LANCER MANUEL CORRIGÉ — CORRECTION 3
+   - Point de départ = bille du joueur projetée sur l'écran
+   - Ligne pointillée animée + flèche
+   - Trajectoire 3D prévisionnelle
+   - Jauge de puissance
+   - Compatible souris et tactile
+============================================================ */
+        const trajCanvas = document.getElementById("trajCanvas");
+        const trajCtx = trajCanvas.getContext("2d");
+        let shootState = null;
+        let trajAnimOffset = 0;
+        let _aimAssistCache = { key: "", refs: [] };
+        let _aimAssistBusy = false;
+
+        function resizeTrajCanvas() {
+          trajCanvas.width = window.innerWidth;
+          trajCanvas.height = window.innerHeight;
+        }
+
+        function setShootOverlayVisible(visible, player, throwMode) {
+          const overlay = document.getElementById("shootOverlay");
+          if (!visible) {
+            overlay.classList.remove("active");
+            shootState = null;
+            clearTrajCanvas();
+            document.getElementById("powerFill").style.width = "0%";
+            document.getElementById("powerLabel").textContent = "";
+            return;
+          }
+          overlay.classList.add("active");
+          resizeTrajCanvas();
+          shootState = {
+            player,
+            phase: "idle",
+            startX: 0,
+            startY: 0,
+            curX: 0,
+            curY: 0,
+            power: 0,
+            angle: 0,
+            mode: throwMode,
+            active: false,
+            pointerId: null,
+          };
+          _aimAssistCache = { key: "", refs: [] };
+          document.getElementById("shootHint").textContent =
+            "🎯 Touchez et glissez pour viser, relâchez pour tirer";
+          document.getElementById("powerLabel").textContent = "";
+          document.getElementById("powerFill").style.width = "0%";
+          setCamToOrbit();
+          CamCtrl.userOrbitEnabled = false;
+        }
+
+        function clearTrajCanvas() {
+          trajCtx.clearRect(0, 0, trajCanvas.width, trajCanvas.height);
+        }
+
+        function project3D(pos3) {
+          const v = pos3.clone().project(camera);
+          return {
+            x: ((v.x + 1) / 2) * window.innerWidth,
+            y: ((-v.y + 1) / 2) * window.innerHeight,
+          };
+        }
+
+        function getPlayerLaunchPoint(player) {
+          const mesh = Game.charMeshes[player.id];
+          if (!mesh)
+            return new THREE.Vector3(0, 0.55, lineZ(player.currentLine));
+          const u = mesh.userData;
+          const handWorld = new THREE.Vector3();
+          if (u && u.armR && u.armR.userData && u.armR.userData.hand) {
+            u.armR.userData.hand.getWorldPosition(handWorld);
+          } else {
+            mesh.getWorldPosition(handWorld);
+            handWorld.y += 0.5;
+          }
+          return handWorld;
+        }
+
+        function simulateTrajectory(startWorld, vel, steps) {
+          const pts = [];
+          const p = startWorld.clone();
+          const v = vel.clone();
+          const dt = 0.05;
+          for (let i = 0; i < steps; i++) {
+            pts.push(project3D(p.clone()));
+            v.y -= CFG.gravity * dt;
+            p.x += v.x * dt;
+            p.y += v.y * dt;
+            p.z += v.z * dt;
+            if (p.y < CFG.marbleRadius) {
+              p.y = CFG.marbleRadius;
+              break;
+            }
+          }
+          return pts;
+        }
+
+        function highlightLikelyTargets(startWorld, vel) {
+          if (Game.pot.length === 0) return;
+          const key =
+            Math.round(vel.x * 4) +
+            "," +
+            Math.round(vel.y * 4) +
+            "," +
+            Math.round(vel.z * 4);
+          if (key !== _aimAssistCache.key && !_aimAssistBusy) {
+            _aimAssistBusy = true;
+            _aimAssistCache.key = key;
+            const outcome = simulateThrowOutcome(
+              startWorld,
+              vel,
+              Game.pot,
+              1.4,
+            );
+            _aimAssistCache.refs = outcome.exitedRefs;
+            _aimAssistBusy = false;
+          }
+          for (const ref of _aimAssistCache.refs) {
+            if (!ref || !ref.mesh) continue;
+            const p2 = project3D(ref.pos);
+            trajCtx.save();
+            trajCtx.beginPath();
+            trajCtx.arc(p2.x, p2.y, 16, 0, Math.PI * 2);
+            trajCtx.strokeStyle = "rgba(95,168,211,0.85)";
+            trajCtx.lineWidth = 2.5;
+            trajCtx.setLineDash([4, 4]);
+            trajCtx.stroke();
+            trajCtx.setLineDash([]);
+            trajCtx.beginPath();
+            trajCtx.arc(p2.x, p2.y, 3, 0, Math.PI * 2);
+            trajCtx.fillStyle = "rgba(95,168,211,0.95)";
+            trajCtx.fill();
+            trajCtx.restore();
+          }
+        }
+
+        function drawTrajectory(dt) {
+          clearTrajCanvas();
+          if (!shootState || !shootState.active) return;
+          trajAnimOffset = (trajAnimOffset + (dt || 0.016) * 55) % 28;
+          const { player, startX, startY, curX, curY, power, angle } =
+            shootState;
+          const dx = curX - startX,
+            dy = curY - startY,
+            dist = Math.sqrt(dx * dx + dy * dy);
+          trajCtx.save();
+          // Ligne de visée
+          trajCtx.beginPath();
+          trajCtx.moveTo(startX, startY);
+          trajCtx.lineTo(curX, curY);
+          trajCtx.strokeStyle = "rgba(242,183,5,0.6)";
+          trajCtx.lineWidth = 3.5;
+          trajCtx.setLineDash([10, 7]);
+          trajCtx.lineDashOffset = -trajAnimOffset;
+          trajCtx.stroke();
+          trajCtx.setLineDash([]);
+          // Flèche directionnelle
+          if (dist > 20) {
+            const nx = dx / dist,
+              ny = dy / dist,
+              al = 22,
+              aa = 0.42;
+            trajCtx.beginPath();
+            trajCtx.moveTo(curX, curY);
+            trajCtx.lineTo(
+              curX - (nx * Math.cos(aa) - ny * Math.sin(aa)) * al,
+              curY - (ny * Math.cos(aa) + nx * Math.sin(aa)) * al,
+            );
+            trajCtx.moveTo(curX, curY);
+            trajCtx.lineTo(
+              curX - (nx * Math.cos(-aa) - ny * Math.sin(-aa)) * al,
+              curY - (ny * Math.cos(-aa) + nx * Math.sin(-aa)) * al,
+            );
+            trajCtx.strokeStyle = "rgba(242,183,5,0.95)";
+            trajCtx.lineWidth = 3;
+            trajCtx.stroke();
+          }
+          // Cercle de départ (position bille)
+          const grd = trajCtx.createRadialGradient(
+            startX,
+            startY,
+            0,
+            startX,
+            startY,
+            22,
+          );
+          grd.addColorStop(0, "rgba(242,183,5,0.4)");
+          grd.addColorStop(1, "rgba(242,183,5,0)");
+          trajCtx.beginPath();
+          trajCtx.arc(startX, startY, 22, 0, Math.PI * 2);
+          trajCtx.fillStyle = grd;
+          trajCtx.fill();
+          trajCtx.beginPath();
+          trajCtx.arc(startX, startY, 12, 0, Math.PI * 2);
+          trajCtx.strokeStyle = "rgba(242,183,5,0.9)";
+          trajCtx.lineWidth = 2.5;
+          trajCtx.stroke();
+          // Trajectoire 3D prévisionnelle
+          if (power > 0.04 && player) {
+            const startWorld = getPlayerLaunchPoint(player);
+            const dir = new THREE.Vector3(0, 0, 0).sub(startWorld);
+            dir.y = 0;
+            if (dir.lengthSq() > 0.0001) {
+              dir.normalize();
+              const vel = computeLaunchVelocity(power, angle, dir);
+              const pts = simulateTrajectory(startWorld, vel, 80);
+              if (pts.length > 1) {
+                for (let i = 0; i < pts.length - 1; i++) {
+                  const t = i / pts.length;
+                  const alpha = lerp(0.75, 0.1, t);
+                  trajCtx.beginPath();
+                  trajCtx.moveTo(pts[i].x, pts[i].y);
+                  trajCtx.lineTo(pts[i + 1].x, pts[i + 1].y);
+                  trajCtx.strokeStyle = `rgba(255,255,255,${alpha})`;
+                  trajCtx.lineWidth = lerp(3.5, 1.5, t);
+                  trajCtx.setLineDash([6, 10]);
+                  trajCtx.lineDashOffset = -trajAnimOffset * 0.5;
+                  trajCtx.stroke();
+                  trajCtx.setLineDash([]);
+                }
+                const last = pts[pts.length - 1];
+                trajCtx.beginPath();
+                trajCtx.arc(last.x, last.y, 9, 0, Math.PI * 2);
+                trajCtx.fillStyle = "rgba(255,255,255,0.75)";
+                trajCtx.fill();
+                trajCtx.strokeStyle = "rgba(255,255,255,0.35)";
+                trajCtx.lineWidth = 2;
+                trajCtx.stroke();
+              }
+              highlightLikelyTargets(startWorld, vel);
+            }
+          }
+          trajCtx.restore();
+        }
+
+        function computeShootParams(startX, startY, curX, curY) {
+          const dx = curX - startX,
+            dy = curY - startY,
+            dist = Math.sqrt(dx * dx + dy * dy);
+          const maxDist =
+            Math.min(window.innerWidth, window.innerHeight) * 0.38;
+          const power = clamp(dist / maxDist, 0, 1);
+          const lateralNorm = dx / maxDist;
+          const angleDeg = clamp(lateralNorm * 24, -22, 22);
+          return { power, angle: angleDeg };
+        }
+
+        function getBillePosScreen(player) {
+          const wp = getPlayerLaunchPoint(player);
+          return project3D(wp);
+        }
+
+        const shootOverlay = document.getElementById("shootOverlay");
+
+        shootOverlay.addEventListener(
+          "pointerdown",
+          (e) => {
+            if (!shootState || shootState.active) return;
+            e.preventDefault();
+            shootState.active = true;
+            shootState.pointerId = e.pointerId;
+            const bp = getBillePosScreen(shootState.player);
+            shootState.startX = bp.x;
+            shootState.startY = bp.y;
+            shootState.curX = e.clientX;
+            shootState.curY = e.clientY;
+            const { power, angle } = computeShootParams(
+              shootState.startX,
+              shootState.startY,
+              e.clientX,
+              e.clientY,
+            );
+            shootState.power = power;
+            shootState.angle = angle;
+            try {
+              shootOverlay.setPointerCapture(e.pointerId);
+            } catch (x) {}
+            document.getElementById("shootHint").textContent =
+              "🏹 Tracez et relâchez pour tirer !";
+            AudioFX.drag();
+          },
+          { passive: false },
+        );
+
+        shootOverlay.addEventListener(
+          "pointermove",
+          (e) => {
+            if (
+              !shootState ||
+              !shootState.active ||
+              e.pointerId !== shootState.pointerId
+            )
+              return;
+            e.preventDefault();
+            shootState.curX = e.clientX;
+            shootState.curY = e.clientY;
+            const { power, angle } = computeShootParams(
+              shootState.startX,
+              shootState.startY,
+              e.clientX,
+              e.clientY,
+            );
+            shootState.power = power;
+            shootState.angle = angle;
+            const pct = Math.round(power * 100);
+            document.getElementById("powerFill").style.width = pct + "%";
+            const angleStr =
+              angle >= 0
+                ? "+" + angle.toFixed(0) + "°"
+                : angle.toFixed(0) + "°";
+            document.getElementById("powerLabel").textContent =
+              "Puissance " + pct + "% · Déviation " + angleStr;
+          },
+          { passive: false },
+        );
+
+        function onShootRelease(e) {
+          if (!shootState || !shootState.active) return;
+          if (e.pointerId !== undefined && e.pointerId !== shootState.pointerId)
+            return;
+          const power = shootState.power,
+            angle = shootState.angle,
+            player = shootState.player,
+            mode = shootState.mode;
+          shootState.active = false;
+          clearTrajCanvas();
+          document.getElementById("powerFill").style.width = "0%";
+          document.getElementById("powerLabel").textContent = "";
+          if (power < 0.03) {
+            document.getElementById("shootHint").textContent =
+              "🎯 Glissez plus loin pour plus de puissance !";
+            shootState.active = false;
+            return;
+          }
+          setShootOverlayVisible(false);
+          AudioFX.click();
+          if (mode === "ordering") executeOrderingThrow(player, power, angle);
+          else executeThrowAtSquare(player, power, angle);
+        }
+        shootOverlay.addEventListener("pointerup", onShootRelease, {
+          passive: false,
+        });
+        shootOverlay.addEventListener("pointercancel", onShootRelease, {
+          passive: false,
+        });
+
+        /* ============================================================
+   CAMÉRA HELPERS
+============================================================ */
+        function setCamToOrbit() {
+          CamCtrl.mode = "orbit";
+          CamCtrl.userOrbitEnabled = true;
+          highlightCamBtn("camOrbit");
+        }
+        function setCamFlight() {
+          CamCtrl.mode = "flight";
+          CamCtrl.userOrbitEnabled = false;
+        }
+
+        function focusAimCamera(player) {
+          const z = lineZ(player.currentLine);
+          const lookTarget = new THREE.Vector3(0, 0.7, z * 0.5);
+          const dist = lineDistToSquare(player.currentLine);
+          const radius = lerp(6, 12, clamp(dist / 21, 0, 1));
+          CamCtrl.setOrbit(lookTarget, radius, 0.0, 1.05);
+          CamCtrl.mode = "focus";
+          CamCtrl.userOrbitEnabled = false;
+        }
+
+        /* ============================================================
+   UI — NAVIGATION
+============================================================ */
+        function goTo(name) {
+          document
+            .querySelectorAll(".screen")
+            .forEach((s) => s.classList.remove("active"));
+          const el = document.getElementById("screen-" + name);
+          if (el) el.classList.add("active");
+          if (name === "leaderboard") renderLeaderboard();
+          if (name === "history") renderHistory();
+          if (name === "customize") renderCustomize();
+        }
+        document.querySelectorAll("[data-go]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            AudioFX.click();
+            goTo(btn.getAttribute("data-go"));
+          });
+        });
+
+        function toast(msg) {
+          const t = document.getElementById("toast");
+          t.textContent = msg;
+          t.classList.add("show");
+          clearTimeout(t._timer);
+          t._timer = setTimeout(() => t.classList.remove("show"), 2500);
+        }
+        function openModal(id) {
+          document.getElementById(id).classList.add("active");
+        }
+        function closeModal(id) {
+          document.getElementById(id).classList.remove("active");
+        }
+        function showTurnBanner(text) {
+          document.getElementById("turnBanner").innerHTML = text;
+        }
+        function showEventBanner(big, small, color) {
+          const banner = document.getElementById("eventBanner"),
+            bigEl = document.getElementById("eventBig"),
+            smallEl = document.getElementById("eventSmall");
+          bigEl.textContent = big;
+          bigEl.style.color = color || "var(--gold)";
+          smallEl.textContent = small;
+          banner.style.animation = "none";
+          void banner.offsetWidth;
+          banner.style.opacity = "1";
+          bigEl.style.animation = "bannerPop 1.8s ease forwards";
+          setTimeout(() => {
+            banner.style.opacity = "0";
+          }, 1950);
+        }
+        function setHudVisible(v) {
+          document.getElementById("hud").style.display = v ? "block" : "none";
+        }
+        function updatePotInfo() {
+          document.getElementById("potNum").textContent = Game.pot.length;
+        }
+
+        function lineLabel(player) {
+          if (!player.hasUsedL3) return "L3 (1er lancer)";
+          return player.currentLine + " → " + player.nextLine;
+        }
+
+        function updateHudTop() {
+          const wrap = document.getElementById("hudTop");
+          wrap.innerHTML = "";
+          Game.players.forEach((p) => {
+            const isActive = Game.activeThrowerId === p.id;
+            const card = document.createElement("div");
+            card.className = "player-card" + (isActive ? " active" : "");
+            card.innerHTML = `<div class="pname"><span class="dot" style="background:${p.color}"></span>${p.name}${p.isMe ? " (toi)" : ""}</div><div class="pstats"><span>💰 ${p.stock}</span><span>📍 ${lineLabel(p)}</span></div>`;
+            wrap.appendChild(card);
+          });
+        }
+        function showPassModal(player, cont) {
+          document.getElementById("passModalName").textContent = player.name;
+          openModal("passModal");
+          document.getElementById("passModalBtn").onclick = () => {
+            closeModal("passModal");
+            cont();
+          };
+        }
+
+        /* Mode select wiring */
+        document.querySelectorAll("[data-mode]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            AudioFX.click();
+            const mode = btn.getAttribute("data-mode");
+            if (mode === "online") {
+              goTo("online");
+              return;
+            }
+            if (mode === "solo") {
+              openSoloConfig("solo");
+              return;
+            }
+            if (mode === "tournament") {
+              openSoloConfig("tournament");
+              return;
+            }
+            if (mode === "local") {
+              openLocalConfig();
+              return;
+            }
+          });
+        });
+
+        let pendingMode = "solo";
+        function chip(container, label, value, selected, onClick) {
+          const b = document.createElement("button");
+          b.className = "btn " + (selected ? "" : "btn-ghost");
+          b.style.cssText = "padding:10px 16px;font-size:13px;";
+          b.textContent = label;
+          b.addEventListener("click", () => {
+            container.querySelectorAll("button").forEach((x) => {
+              x.className = "btn btn-ghost";
+              x.style.cssText = "padding:10px 16px;font-size:13px;";
+            });
+            b.className = "btn";
+            b.style.cssText = "padding:10px 16px;font-size:13px;";
+            onClick(value);
+            AudioFX.click();
+          });
+          container.appendChild(b);
+          return b;
+        }
+        let soloDifficulty = "intermediaire",
+          soloMise = 3,
+          soloStock = 12;
+        function openSoloConfig(mode) {
+          pendingMode = mode;
+          document.getElementById("soloConfigTitle").textContent =
+            mode === "tournament"
+              ? "Réglages du tournoi"
+              : "Réglages de la partie";
+          document.getElementById("difficultyBlock").style.display =
+            mode === "tournament" ? "none" : "block";
+          const diffRow = document.getElementById("diffRow");
+          diffRow.innerHTML = "";
+          CFG.difficulties.forEach((d) =>
+            chip(
+              diffRow,
+              CFG.diffLabel[d],
+              d,
+              d === soloDifficulty,
+              (v) => (soloDifficulty = v),
+            ),
+          );
+          const miseRow = document.getElementById("miseRow");
+          miseRow.innerHTML = "";
+          [2, 3, 5, 8].forEach((v) =>
+            chip(
+              miseRow,
+              v + " billes",
+              v,
+              v === soloMise,
+              (val) => (soloMise = val),
+            ),
+          );
+          const stockRow = document.getElementById("stockRow");
+          stockRow.innerHTML = "";
+          [8, 12, 20].forEach((v) =>
+            chip(
+              stockRow,
+              v + " billes",
+              v,
+              v === soloStock,
+              (val) => (soloStock = val),
+            ),
+          );
+          goTo("soloConfig");
+        }
+        document
+          .getElementById("startSoloBtn")
+          .addEventListener("click", () => {
+            Game.lastConfig = {
+              mode: pendingMode,
+              difficulty: soloDifficulty,
+              mise: soloMise,
+              startStock: soloStock,
+            };
+            if (pendingMode === "tournament") {
+              Game.lastConfig.mode = "tournament";
+              document
+                .querySelectorAll(".screen")
+                .forEach((s) => s.classList.remove("active"));
+              startTournament();
+            } else startMatch(Game.lastConfig);
+          });
+
+        let localPlayerCount = 2;
+        function openLocalConfig() {
+          const row = document.getElementById("playerCountRow");
+          row.innerHTML = "";
+          [2, 3, 4].forEach((n) =>
+            chip(row, n + " joueurs", n, n === localPlayerCount, (v) => {
+              localPlayerCount = v;
+              renderLocalNames();
+            }),
+          );
+          renderLocalNames();
+          const miseRow = document.getElementById("miseRowLocal");
+          miseRow.innerHTML = "";
+          [2, 3, 5].forEach((v) =>
+            chip(
+              miseRow,
+              v + " billes",
+              v,
+              v === soloMise,
+              (val) => (soloMise = val),
+            ),
+          );
+          goTo("localConfig");
+        }
+        let localNames = {};
+        function renderLocalNames() {
+          const block = document.getElementById("localNamesBlock");
+          block.innerHTML = "";
+          for (let i = 1; i < localPlayerCount; i++) {
+            const lbl = document.createElement("label");
+            lbl.className = "field-label";
+            lbl.textContent = "Nom du joueur " + (i + 1);
+            const input = document.createElement("input");
+            input.className = "text-input";
+            input.placeholder = "Joueur " + (i + 1);
+            input.value = localNames[i] || "";
+            input.addEventListener(
+              "input",
+              () => (localNames[i] = input.value),
+            );
+            block.appendChild(lbl);
+            block.appendChild(input);
+          }
+        }
+        document
+          .getElementById("startLocalBtn")
+          .addEventListener("click", () => {
+            Game.lastConfig = {
+              mode: "local",
+              playerCount: localPlayerCount,
+              names: Object.assign({ 0: PROFILE.name }, localNames),
+              mise: soloMise,
+              startStock: 12,
+            };
+            startMatch(Game.lastConfig);
+          });
+
+        /* Customize */
+        function renderCustomize() {
+          document.getElementById("nameInput").value = PROFILE.name;
+          const grid = document.getElementById("charGrid");
+          grid.innerHTML = "";
+          CFG.charTypes.forEach((c) => {
+            const card = document.createElement("div");
+            card.className =
+              "char-card" + (PROFILE.charType === c.id ? " selected" : "");
+            card.innerHTML = `<span class="emoji">${c.emoji}</span>${c.label}`;
+            card.addEventListener("click", () => {
+              PROFILE.charType = c.id;
+              renderCustomize();
+              AudioFX.click();
+            });
+            grid.appendChild(card);
+          });
+          const pri = document.getElementById("primarySwatches");
+          pri.innerHTML = "";
+          CFG.colorsPrimary.forEach((c) => {
+            const s = document.createElement("div");
+            s.className =
+              "swatch" + (PROFILE.colors.primary === c ? " selected" : "");
+            s.style.background = c;
+            s.addEventListener("click", () => {
+              PROFILE.colors.primary = c;
+              renderCustomize();
+            });
+            pri.appendChild(s);
+          });
+          const sec = document.getElementById("secondarySwatches");
+          sec.innerHTML = "";
+          CFG.colorsSecondary.forEach((c) => {
+            const s = document.createElement("div");
+            s.className =
+              "swatch" + (PROFILE.colors.secondary === c ? " selected" : "");
+            s.style.background = c;
+            s.addEventListener("click", () => {
+              PROFILE.colors.secondary = c;
+              renderCustomize();
+            });
+            sec.appendChild(s);
+          });
+          const plist = document.getElementById("patternList");
+          plist.innerHTML = "";
+          CFG.patterns.forEach((p) => {
+            const unlocked = p.cond(PROFILE.stats);
+            const card = document.createElement("div");
+            card.className =
+              "pattern-card" +
+              (PROFILE.pattern === p.id ? " selected" : "") +
+              (unlocked ? "" : " locked");
+            card.innerHTML = `<div class="swatch-strip" style="background:${PROFILE.colors.primary}"></div><span>${p.name}${unlocked ? "" : " 🔒"}</span>`;
+            if (unlocked)
+              card.addEventListener("click", () => {
+                PROFILE.pattern = p.id;
+                renderCustomize();
+                AudioFX.click();
+              });
+            plist.appendChild(card);
+          });
+        }
+        document
+          .getElementById("saveProfileBtn")
+          .addEventListener("click", async () => {
+            PROFILE.name =
+              document.getElementById("nameInput").value.trim() || "Joueur";
+            await saveProfile();
+            toast("Profil enregistré !");
+            goTo("menu");
+            AudioFX.click();
+          });
+
+        /* Leaderboard / history */
+        async function renderLeaderboard() {
+          const body = document.getElementById("leaderboardBody");
+          body.innerHTML =
+            '<div style="text-align:center;padding:20px;opacity:.6">Chargement…</div>';
+          const rows = await fetchLeaderboard();
+          if (rows.length === 0) {
+            body.innerHTML =
+              '<div style="text-align:center;padding:20px;opacity:.6">Aucun score pour l\'instant. Joue une partie !</div>';
+            return;
+          }
+          let html =
+            '<table class="lb"><tr><th>#</th><th>Joueur</th><th>Victoires</th><th>Billes</th></tr>';
+          rows.slice(0, 30).forEach((r, i) => {
+            const mine = r.name === PROFILE.name;
+            html += `<tr class="${mine ? "me" : ""}"><td>${i + 1}</td><td>${escapeHtml(r.name)}</td><td>${r.wins}</td><td>${r.marblesWon}</td></tr>`;
+          });
+          html += "</table>";
+          body.innerHTML = html;
+        }
+        function renderHistory() {
+          const s = PROFILE.stats,
+            wr = s.gamesPlayed ? s.wins / s.gamesPlayed : 0;
+          document.getElementById("statGrid").innerHTML =
+            `<div class="stat-box"><div class="v">${fmtPct(wr)}</div><div class="l">Taux de victoire</div></div><div class="stat-box"><div class="v">${s.marblesWon}</div><div class="l">Billes gagnées</div></div><div class="stat-box"><div class="v">${s.bestStreak}</div><div class="l">Meilleure série</div></div><div class="stat-box"><div class="v">${s.gamesPlayed}</div><div class="l">Parties jouées</div></div>`;
+          const list = document.getElementById("historyList");
+          list.innerHTML = "";
+          if (HISTORY.length === 0) {
+            list.innerHTML =
+              '<div style="text-align:center;opacity:.6;padding:14px;">Aucune partie enregistrée.</div>';
+            return;
+          }
+          HISTORY.forEach((h) => {
+            const row = document.createElement("div");
+            row.className = "hist-row " + (h.result === "win" ? "win" : "loss");
+            row.innerHTML = `<span>${h.result === "win" ? "🏆" : "💔"} vs ${escapeHtml(h.opponent)} (${h.mode})</span><span>${h.net >= 0 ? "+" : ""}${h.net}</span>`;
+            list.appendChild(row);
+          });
+        }
+        function escapeHtml(str) {
+          return String(str).replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              })[c],
+          );
+        }
+
+        /* Pause */
+        document.getElementById("pauseBtn").addEventListener("click", () => {
+          Game.paused = true;
+          openModal("pauseModal");
+        });
+        document.getElementById("resumeBtn").addEventListener("click", () => {
+          Game.paused = false;
+          closeModal("pauseModal");
+        });
+        document
+          .getElementById("rulesFromPauseBtn")
+          .addEventListener("click", () => {
+            closeModal("pauseModal");
+            goTo("rules");
+          });
+        document
+          .getElementById("quitMatchBtn")
+          .addEventListener("click", () => {
+            Game.paused = false;
+            closeModal("pauseModal");
+            setHudVisible(false);
+            setShootOverlayVisible(false);
+            clearMarblesSim(false);
+            clearCharacters();
+            Game.tournament = null;
+            setCamToOrbit();
+            CamCtrl.userOrbitEnabled = true;
+            document.getElementById("camControls").style.display = "none";
+            goTo("menu");
+          });
+        document
+          .getElementById("matchEndMenuBtn")
+          .addEventListener("click", () => {
+            closeModal("matchEndModal");
+            setHudVisible(false);
+            setShootOverlayVisible(false);
+            clearMarblesSim(false);
+            clearCharacters();
+            Game.tournament = null;
+            setCamToOrbit();
+            CamCtrl.userOrbitEnabled = true;
+            document.getElementById("camControls").style.display = "none";
+            goTo("menu");
+          });
+
+        /* ============================================================
+   DÉMARRAGE D'UNE PARTIE
+============================================================ */
+        function startMatch(cfg) {
+          Game.lastConfig = cfg;
+          Game.mode = cfg.mode;
+          Game.mise = cfg.mise || 3;
+          Game.startStock = cfg.startStock || 12;
+          Game.roundNum = 1;
+          Game.roundGains = {};
+          Game.sessionGains = {};
+          clearCharacters();
+          clearMarblesSim(false);
+          setShootOverlayVisible(false);
+          Game.players = buildPlayersForMode(cfg);
+          Game.players.forEach((p, i) => (p.idx = i));
+          document
+            .querySelectorAll(".screen")
+            .forEach((s) => s.classList.remove("active"));
+          setHudVisible(true);
+          document.getElementById("camControls").style.display = "flex";
+          CamCtrl.userOrbitEnabled = false;
+          CamCtrl.setOrbit(new THREE.Vector3(0, 1, -3), 22, 0.2, 1.0);
+          startOrderingPhase();
+        }
+
+        /* ============================================================
+   BOUCLE PRINCIPALE
+============================================================ */
+        let _lastFrameTime = 0;
+
+        function updateCharacterAnimations(dt) {
+          const squareCenter = new THREE.Vector3(0, 0.1, 0);
+          for (const id in Game.charMeshes) {
+            const mesh = Game.charMeshes[id];
+            if (!mesh) continue;
+            mesh.userData.animT = (mesh.userData.animT || 0) + dt;
+            const t = mesh.userData.animT;
+            const st = mesh.userData.animState || "idle";
+            if (mesh.userData.targetPos) {
+              const dist = mesh.position.distanceTo(mesh.userData.targetPos);
+              if (dist > 0.015) {
+                mesh.position.lerp(
+                  mesh.userData.targetPos,
+                  clamp(dt * 3.5, 0, 1),
+                );
+                let dRot = (mesh.userData.targetRotY || 0) - mesh.rotation.y;
+                dRot = Math.atan2(Math.sin(dRot), Math.cos(dRot));
+                mesh.rotation.y += dRot * clamp(dt * 5, 0, 1);
+                if (st === "idle" || st === "walk") poseWalk(mesh, t * 2.4);
+                continue;
+              } else {
+                mesh.position.copy(mesh.userData.targetPos);
+              }
+            }
+            if (st === "idle") poseIdle(mesh, t);
+            else if (st === "fail") poseFail(mesh, t);
+            else if (st === "celebrate") poseCelebrate(mesh, t);
+            else if (st === "aim") poseAim(mesh, t);
+            else if (st === "watch") poseWatch(mesh, t, squareCenter);
+          }
+        }
+
+        function updateActiveSimulations(dt) {
+          if (Game._orderingMarble && !Game._orderingMarble.settled) {
+            stepPhysics([Game._orderingMarble], dt);
+            if (Game._orderingStepFn) Game._orderingStepFn();
+          }
+          if (Game._resolving && Game._allSim) {
+            stepPhysics(Game._allSim, dt);
+            if (allSettled(Game._allSim)) {
+              resolveSquareThrow();
+            }
+          }
+        }
+
+        function updateCamFollow(dt) {
+          if (CamCtrl.mode === "flight" && CamCtrl.followObj) {
+            const m = CamCtrl.followObj;
+            const targetPos = new THREE.Vector3(
+              m.pos.x,
+              m.pos.y + 0.3,
+              m.pos.z,
+            );
+            CamCtrl.desiredTarget.lerp(targetPos, 0.15);
+            CamCtrl.desiredSph.theta = lerp(
+              CamCtrl.desiredSph.theta,
+              Math.atan2(-m.pos.x, -m.pos.z),
+              0.07,
+            );
+            CamCtrl.desiredSph.radius = 8;
+            CamCtrl.desiredSph.phi = 0.95;
+            if (m.settled) {
+              CamCtrl.followObj = null;
+              setCamToOrbit();
+            }
+          }
+        }
+
+        function animate(ts) {
+          requestAnimationFrame(animate);
+          const rawDt = (ts - _lastFrameTime) / 1000;
+          _lastFrameTime = ts;
+          const dt = clamp(rawDt, 0, 0.05);
+          if (!Game.paused) {
+            updateActiveSimulations(dt);
+            updateCharacterAnimations(dt);
+            updateDust(dt);
+            updateCamFollow(dt);
+            if (shootState && shootState.active) drawTrajectory(dt);
+          }
+          CamCtrl.update(dt);
+          renderer.render(scene, camera);
+        }
+
+        /* ============================================================
+   INIT
+============================================================ */
+        async function init() {
+          buildScene();
+          initCameraInput();
+          initCamButtons();
+          resizeTrajCanvas();
+          await loadProfile();
+          document.getElementById("loaderScreen").style.display = "none";
+          requestAnimationFrame((ts) => {
+            _lastFrameTime = ts;
+            animate(ts);
+          });
+        }
+
+        if (document.readyState === "loading")
+          window.addEventListener("DOMContentLoaded", init);
+        else init();
+      })();
+    </script>
+  </body>
+</html>
